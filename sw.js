@@ -1,6 +1,6 @@
 // Offline cache. build.py rewrites V whenever the data changes, so phones pick up new notes.
-const V = 'fg-a2cfff63';
-const SHELL = ['./', 'index.html', 'data.js', 'scene.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const V = 'fg-513ef550';
+const SHELL = ['./', 'index.html', 'data.js', 'scene-core.js', 'scene-akiba.js', 'scene-fuji.js', 'scene-shibuya.js', 'scene-shinjuku.js', 'scene-azabudai.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));

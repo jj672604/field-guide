@@ -37,6 +37,8 @@ textarea{min-height:70px;resize:vertical}
 .swipe-hint{position:sticky;left:50%;float:left;margin-top:-34px;transform:translateX(-50%);width:max-content;padding:4px 12px;border-radius:999px;background:rgba(11,9,16,.78);color:#f2edf6;font:600 12px 'Instrument Sans';pointer-events:none;transition:opacity .4s}
 .swipe-hint.gone{opacity:0}
 .hero-cap{padding:9px 14px;font:500 13px 'Instrument Sans';color:var(--mute);background:#0f0c15}
+.scene-pick{display:flex;gap:6px;overflow-x:auto;padding:0 12px 11px;background:#0f0c15;scrollbar-width:none}.scene-pick::-webkit-scrollbar{display:none}
+.scene-pick button{flex:none;border-radius:999px;padding:5px 11px;font:500 12px 'Instrument Sans';background:#1c1726}.scene-pick button.on{background:var(--a1);border-color:var(--a1);color:#1b1420}
 .hero-cap b{color:var(--a3);font:600 13px var(--mono)}.hero-cap span{color:#7f768c}
 @media (min-width:640px){.hero canvas{width:100%;height:auto}.swipe-hint{display:none}}
 .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
@@ -87,7 +89,12 @@ nav a.on{color:var(--a1)}
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
-<script src="scene.js"></script>
+<script src="scene-core.js"></script>
+<script src="scene-akiba.js"></script>
+<script src="scene-fuji.js"></script>
+<script src="scene-shibuya.js"></script>
+<script src="scene-shinjuku.js"></script>
+<script src="scene-azabudai.js"></script>
 <script>
 const P = FG.places, G = FG.guides;
 const KANJI = {food:'食', shop:'店', sight:'景', stay:'宿', transit:'駅'};
@@ -168,7 +175,7 @@ const views = {
   today() {
     const [big, small] = tripLine(), sv = P.filter(p => saved.has(p.id)).slice(0, 6);
     app.innerHTML = `<div class="view">
-      <div class="hero"><div class="hero-view" id="heroView"><canvas id="scene" width="480" height="270" role="img" aria-label="Akihabara in pixel art: Electric Town towers, neon signs, the Chuo-Sobu line on a brick viaduct and shops under the tracks, lit by the real time of day in Tokyo"></canvas><span class="swipe-hint" id="swipeHint" aria-hidden="true">Swipe to look around</span></div><div class="hero-cap" id="heroCap"></div></div>
+      <div class="hero"><div class="hero-view" id="heroView"><canvas id="scene" width="480" height="270" role="img" aria-label="Akihabara in pixel art: Electric Town towers, neon signs, the Chuo-Sobu line on a brick viaduct and shops under the tracks, lit by the real time of day in Tokyo"></canvas><span class="swipe-hint" id="swipeHint" aria-hidden="true">Swipe to look around</span></div><div class="hero-cap" id="heroCap"></div><div class="scene-pick" id="scenePick" role="group" aria-label="Pick a scene"></div></div>
       <div style="display:flex;justify-content:space-between;align-items:end;margin-top:12px">
         <div><div class="k">${esc(small)}</div><h1>${esc(big)}</h1></div>
         <div class="k" style="text-align:right">${Object.keys(visited).length} 印<br>${P.length} places</div></div>
@@ -286,16 +293,21 @@ function stampFx(p) {
 }
 app.addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) openPlace(r.dataset.id); });
 
-/* hero scene (scene.js): Akihabara, lit by Tokyo's clock */
+/* hero scenes (scene-*.js on scene-core.js), lit by Tokyo's clock; the picked scene is remembered on this phone */
 let capTimer = 0;
 function startScene() {
   clearInterval(capTimer);
-  const c = $('#scene'); if (!c || !window.Scene) return;
-  const view = $('#heroView'), cap = $('#heroCap');
+  const c = $('#scene'); if (!c || !window.Scenes) return;
+  const view = $('#heroView'), cap = $('#heroCap'), picker = $('#scenePick');
+  const ids = Object.keys(Scenes.list); let id = store.get('scene', 'akiba'); if (!ids.includes(id)) id = ids[0];
+  picker.innerHTML = ids.map(k => `<button data-s="${k}" class="${k === id ? 'on' : ''}">${esc(Scenes.list[k].jp)} ${esc(Scenes.list[k].name)}</button>`).join('');
+  picker.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; store.set('scene', b.dataset.s); startScene(); };
+  const def = Scenes.list[id];
+  c.setAttribute('aria-label', `${def.name} in pixel art, lit by the real time of day in Tokyo`);
   const tokyoTime = () => { try { return new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit'}).format(new Date()); } catch { return ''; } };
   let phase = '';
-  const caption = () => { cap.innerHTML = `<b>Tokyo ${esc(tokyoTime())}</b> · ${esc(phase)} <span>· tap a building to explore</span>`; };
-  Scene.mount(c, {onSpot: h => go('find', h.q ? {q: h.q} : {type: h.type}), onPhase: lt => { phase = lt.name; caption(); }});
+  const caption = () => { cap.innerHTML = `<b>${esc(def.place)} ${esc(tokyoTime())}</b> · ${esc(phase)} <span>· tap a building to explore</span>`; };
+  Scenes.mount(c, id, {onSpot: h => go('find', h.q ? {q: h.q} : {type: h.type}), onPhase: lt => { phase = lt.name; caption(); }});
   capTimer = setInterval(() => c.isConnected ? caption() : clearInterval(capTimer), 30000);
   requestAnimationFrame(() => { if (view.scrollWidth > view.clientWidth) view.scrollLeft = (view.scrollWidth - view.clientWidth) * .5; });
   view.addEventListener('scroll', () => $('#swipeHint')?.classList.add('gone'), {once: true});

@@ -30,7 +30,15 @@ button:active,.btn:active,.tap:active{transform:scale(.97)}
 input,textarea{font:16px 'Instrument Sans';color:var(--text);background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
 input:focus,textarea:focus{outline:2px solid var(--a2);outline-offset:1px}
 textarea{min-height:70px;resize:vertical}
-canvas#scene{width:100%;aspect-ratio:16/9;image-rendering:pixelated;border-radius:14px;display:block}
+.hero{margin:0 -6px;border-radius:12px;overflow:hidden;background:#0b0910;box-shadow:0 0 0 2px #0b0910,0 0 0 4px var(--line),0 14px 34px rgba(0,0,0,.45)}
+.hero-view{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.hero-view::-webkit-scrollbar{display:none}
+.hero canvas{display:block;height:min(56vh,340px);width:auto;max-width:none;image-rendering:pixelated;image-rendering:crisp-edges}
+.swipe-hint{position:sticky;left:50%;float:left;margin-top:-34px;transform:translateX(-50%);width:max-content;padding:4px 12px;border-radius:999px;background:rgba(11,9,16,.78);color:#f2edf6;font:600 12px 'Instrument Sans';pointer-events:none;transition:opacity .4s}
+.swipe-hint.gone{opacity:0}
+.hero-cap{padding:9px 14px;font:500 13px 'Instrument Sans';color:var(--mute);background:#0f0c15}
+.hero-cap b{color:var(--a3);font:600 13px var(--mono)}.hero-cap span{color:#7f768c}
+@media (min-width:640px){.hero canvas{width:100%;height:auto}.swipe-hint{display:none}}
 .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .qa button{flex-direction:column;padding:12px 4px;font:500 13px 'Instrument Sans';background:var(--surface);gap:2px;justify-content:center}
 .qa b{font:400 22px var(--pix);color:var(--a3)}
@@ -79,6 +87,7 @@ nav a.on{color:var(--a1)}
 </nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
+<script src="scene.js"></script>
 <script>
 const P = FG.places, G = FG.guides;
 const KANJI = {food:'食', shop:'店', sight:'景', stay:'宿', transit:'駅'};
@@ -159,7 +168,7 @@ const views = {
   today() {
     const [big, small] = tripLine(), sv = P.filter(p => saved.has(p.id)).slice(0, 6);
     app.innerHTML = `<div class="view">
-      <canvas id="scene" width="160" height="90" role="img" aria-label="Pixel street at dusk"></canvas>
+      <div class="hero"><div class="hero-view" id="heroView"><canvas id="scene" width="480" height="270" role="img" aria-label="Akihabara in pixel art: Electric Town towers, neon signs, the Chuo-Sobu line on a brick viaduct and shops under the tracks, lit by the real time of day in Tokyo"></canvas><span class="swipe-hint" id="swipeHint" aria-hidden="true">Swipe to look around</span></div><div class="hero-cap" id="heroCap"></div></div>
       <div style="display:flex;justify-content:space-between;align-items:end;margin-top:12px">
         <div><div class="k">${esc(small)}</div><h1>${esc(big)}</h1></div>
         <div class="k" style="text-align:right">${Object.keys(visited).length} 印<br>${P.length} places</div></div>
@@ -277,35 +286,20 @@ function stampFx(p) {
 }
 app.addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) openPlace(r.dataset.id); });
 
-/* pixel scene: shortcut: code-drawn placeholder art, swap in hand-drawn scenes later */
-let raf = 0;
-function rng(s) { return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-function mix(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)); const x = p(a), y = p(b); return 'rgb(' + x.map((v, i) => Math.round(v + (y[i] - v) * k)).join(',') + ')'; }
-function nightness() { const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 20 || h < 5 ? 1 : h >= 17 ? (h - 17) / 3 : h < 7 ? 1 - (h - 5) / 2 : 0; }
-function scene(ctx, t, night) {
-  const W = 160, R = rng(7), dusk = ['#2a1d3a','#4a2848','#7f3a55','#c45a5a','#ec8a62','#f5b571'], dark = ['#0f1024','#161632','#1f1d42','#2b2650','#3a2f5c','#4b3a66'];
-  for (let i = 0; i < 6; i++) { ctx.fillStyle = mix(dusk[i], dark[i], night); ctx.fillRect(0, i * 9, W, 9); }
-  ctx.fillStyle = mix('#f7d08a', '#fdf3d0', night); ctx.fillRect(122, 40 - night * 30 | 0, 8, 8);
-  for (let x = 0; x < W; x += 7 + (R() * 6 | 0)) { const h = 18 + R() * 26; ctx.fillStyle = mix('#3a2648', '#1a1630', night); ctx.fillRect(x, 58 - h, 6 + (R() * 5 | 0), h); }
-  const R2 = rng(42);
-  for (let x = 0; x < W;) { const w = 14 + (R2() * 14 | 0), h = 22 + (R2() * 18 | 0), y = 74 - h; ctx.fillStyle = '#1b1524'; ctx.fillRect(x, y, w, h);
-    for (let wy = y + 3; wy < 72; wy += 4) for (let wx = x + 2; wx < x + w - 2; wx += 3) { const lit = R2() < .35 + night * .4, f = Math.sin(t / 500 + wx * wy) > .95; if (lit && !f) { ctx.fillStyle = '#f6c56b'; ctx.fillRect(wx, wy, 1, 2); } }
-    if (R2() < .6) { ctx.fillStyle = ['#f2937a','#6cc7bb','#f09ab8'][R2() * 3 | 0]; ctx.fillRect(x + w - 4, y + 2, 3, 14); }
-    x += w + 1; }
-  ctx.fillStyle = '#0f0c15'; ctx.fillRect(0, 62, W, 4); for (let x = 6; x < W; x += 26) ctx.fillRect(x, 66, 3, 9);
-  const tx = (t / 16 % 380) - 120; ctx.fillStyle = '#d9d2c4'; ctx.fillRect(tx, 56, 110, 6); ctx.fillStyle = '#6cc7bb'; ctx.fillRect(tx, 60, 110, 1); ctx.fillStyle = '#2b2538'; for (let i = 4; i < 108; i += 7) ctx.fillRect(tx + i, 57, 4, 2);
-  ctx.fillStyle = '#14101b'; ctx.fillRect(0, 75, W, 15); ctx.fillStyle = '#2a2133'; ctx.fillRect(0, 80, W, 1);
-  for (let x = 10; x < W; x += 30) { const f = .75 + .25 * Math.sin(t / 180 + x); ctx.fillStyle = `rgba(232,88,62,${f})`; ctx.fillRect(x, 70, 3, 4); ctx.fillStyle = `rgba(240,195,109,${.25 * f})`; ctx.fillRect(x - 2, 74, 7, 3); }
-  ctx.font = '7px DotGothic16, monospace'; ctx.fillStyle = '#f0c36d'; ctx.fillText('ラーメン', 6, 52); ctx.fillStyle = '#6cc7bb'; ctx.fillText('古着', 96, 50);
-}
+/* hero scene (scene.js): Akihabara, lit by Tokyo's clock */
+let capTimer = 0;
 function startScene() {
-  cancelAnimationFrame(raf);
-  const c = $('#scene'); if (!c) return; const ctx = c.getContext('2d'), n = nightness();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return scene(ctx, 0, n);
-  const loop = t => { if (!document.body.contains(c)) return; if (!document.hidden) scene(ctx, t, n); raf = requestAnimationFrame(loop); };
-  raf = requestAnimationFrame(loop);
+  clearInterval(capTimer);
+  const c = $('#scene'); if (!c || !window.Scene) return;
+  const view = $('#heroView'), cap = $('#heroCap');
+  const tokyoTime = () => { try { return new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit'}).format(new Date()); } catch { return ''; } };
+  let phase = '';
+  const caption = () => { cap.innerHTML = `<b>Tokyo ${esc(tokyoTime())}</b> · ${esc(phase)} <span>· tap a building to explore</span>`; };
+  Scene.mount(c, {onSpot: h => go('find', h.q ? {q: h.q} : {type: h.type}), onPhase: lt => { phase = lt.name; caption(); }});
+  capTimer = setInterval(() => c.isConnected ? caption() : clearInterval(capTimer), 30000);
+  requestAnimationFrame(() => { if (view.scrollWidth > view.clientWidth) view.scrollLeft = (view.scrollWidth - view.clientWidth) * .5; });
+  view.addEventListener('scroll', () => $('#swipeHint')?.classList.add('gone'), {once: true});
 }
-
 /* routing */
 function route() {
   document.querySelectorAll('.sheet').forEach(s => s.remove());
@@ -314,7 +308,6 @@ function route() {
   window.scrollTo(0, 0); fn();
 }
 addEventListener('hashchange', route);
-document.fonts?.ready.then(() => { if ((location.hash || '#today') === '#today') startScene(); });
 route();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

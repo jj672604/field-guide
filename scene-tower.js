@@ -42,22 +42,28 @@ const rowY = k => HZ + 4 + 96 * Math.pow(k / 24, 1.6);
 const XY = x => rowY(13) + 2 - (x - WX0) * .035;                                // Shuto Expressway deck, crossing the middle distance
 let beacons, cranes, plumes;
 function city(r, k0, k1) {
-  const facades = [tone('#8c94a8', '#9a8494', '#1c1e36'), tone('#a4a0a0', '#a89088', '#22223a'), tone('#74809a', '#7e6e86', '#181a30'), tone('#b0aca4', '#b49a8a', '#26243c'), tone('#c2b8a8', '#c4a08a', '#2a2638')];
-  const roofs = [tone('#c4c8d0', '#d8b8a8', '#2c2e48'), tone('#9aa0aa', '#b0948e', '#24263e')];
+  // a mixed city: concrete, beige tile, brick, blue-grey glass, white tile, green-grey, warm grey; each keeps its own hue at night
+  const facades = [tone('#8c94a8', '#9a8494', '#1e2236'), tone('#c8bca6', '#d0a888', '#2e2830'), tone('#a87a68', '#b87a62', '#33242a'), tone('#6e8296', '#7a7290', '#18222e'),
+    tone('#dcd8d0', '#e8c8b0', '#2c2c36'), tone('#8a9a8c', '#9a9078', '#1e2a26'), tone('#a49c94', '#b09888', '#2a2628'), tone('#5c6676', '#6a6078', '#161c28')];
+  const roofs = [tone('#c4c8d0', '#d8b8a8', '#2c2e48'), tone('#9aa0aa', '#b0948e', '#24263e'), tone('#8a6a5a', '#a07058', '#2a2026'), tone('#6a7a7a', '#7a7070', '#1c2428')];
+  const LITE = ['#ffd890', '#ffd890', '#ffd890', '#ffe8b8', '#e4ecff', '#e4ecff', '#ffb868', '#dff7ea', '#ff9ab8', '#9ad8ff'];
+  const SIGN = ['#ff5a6a', '#4ad8ff', '#ffd24a', '#7aff9a', '#ff8a3a', '#d08aff'];
   const park = tone('#55684a', '#686444', '#14221c'), parkD = tone('#41543c', '#565438', '#0e1a16');
-  const haze = C.LT.sky[6], fade = (c, f) => mixHex(c, haze, Math.pow(1 - f, 1.6) * (.78 - .45 * C.LT.dark));
+  const haze = C.LT.sky[6], fade = (c, f) => mixHex(c, haze, Math.pow(1 - f, 2) * (.66 - .42 * C.LT.dark));
   for (let k = k0; k <= k1; k++) { const y = rowY(k), f = Math.min(1, (y - HZ) / 100);
     for (let x = -4; x < W;) { const w = 3 + (r() * 6 + 12 * f) | 0, h = Math.max(1, (1 + r() * 4 + 30 * f * r()) | 0), rd = Math.max(.5, .5 + 4 * f);
       const inPark = y > 160 && y < 196 && x > 96 && x < 270 && vnoise(x, y, 10) > .36;               // Shiba Park around the tower's foot and Zojoji
       if (roads.some(([x0, s]) => Math.abs(x - (x0 + (y - HZ) * s)) < 1.5 + 2.5 * f)) { x += 3 + 2 * f; continue; }
       if (inPark) { for (let i = 0; i < w; i += 1.5) { const th = 2 + 5 * f + r() * 3; R(x + i, y - th, 1.5, th, r() < .5 ? park : parkD); R(x + i + .5, y - th, .5, .5, mixHex(park, '#d8e0a0', .25)); } x += w; continue; }
-      const fc = fade(mixHex(facades[r() * 5 | 0], '#2a2a3a', f * .3 * (1 - C.LT.dark)), f), top = y - h;
-      R(x, top, w, h, fc); R(x, top - rd, w, rd, fade(roofs[r() * 2 | 0], f)); R(x + w - Math.max(.5, w * .2), top, Math.max(.5, w * .2), h, fade(mixHex(fc, '#000000', .25), f));   // shaded side
+      const fc = fade(mixHex(facades[r() * facades.length | 0], '#2a2a3a', f * .25 * (1 - C.LT.dark)), f), top = y - h;
+      R(x, top, w, h, fc); R(x, top - rd, w, rd, fade(roofs[r() * roofs.length | 0], f)); R(x + w - Math.max(.5, w * .2), top, Math.max(.5, w * .2), h, fade(mixHex(fc, '#000000', .25), f));   // shaded side
       if (C.LT.warm > .3 && C.LT.dark < .75 && C.LT.sunUp) R(x, top - rd, .5, h + rd, '#ffb27a');                 // low sun from the left
       const step = f < .4 ? 1 : 1.5;                                                                                    // window grid, in half pixels
       const glassC = fade(mixHex(fc, C.LT.sky[2], .35), f), ww = w - w * .2 - 1;
       for (let yy = top + 1; yy < y - .5; yy += step) { if (C.LT.dark < .6 && ww > 0) R(x + .5, yy, ww, .5, glassC);                 // window bands, one per floor
-        if (C.LT.dark > .3) for (let xx = x + .5; xx < x + w - w * .2 - .5; xx += 1) if (r() < litP() * .7) { R(xx, yy, .5, .5, r() < .72 ? '#ffd890' : '#e4ecff'); if (r() < .015) twink.push([xx, yy]); } }
+        if (C.LT.dark > .3) for (let xx = x + .5; xx < x + w - w * .2 - .5; xx += 1) if (r() < litP() * .7) { R(xx, yy, .5, .5, LITE[r() * LITE.length | 0]); if (r() < .015) twink.push([xx, yy]); } }
+      if (h > 6 && f > .22 && r() < .14) { const sc = SIGN[r() * SIGN.length | 0], sw = Math.min(w - 1, 2 + r() * 4);          // rooftop signs, lit after dark
+        R(x + .5, top - rd - 1.5, sw, 1.5, C.LT.dark > .35 ? sc : fade(K(mixHex(sc, '#8a8a90', .55)), f)); }
       if (h > 14 && r() < .5) beacons.push([x + w / 2, top - rd - .5, r() < .7 ? 0 : 1]);                               // red aviation lights on the taller roofs
       if (h > 10 && r() < .06) plumes.push([x + w * .3, top - rd, r() * 9]);                                            // rooftop steam
       x += w + (r() < .25 ? 1 : 0); } }
@@ -166,8 +172,10 @@ function room(lt) {
   R(96, 236, 22, 10, C.tone('#5a6a5a', '#5a6450', '#22282a')); R(282, 236, 22, 10, C.tone('#5a6a5a', '#5a6450', '#22282a'));          // zabuton
   return lampOn;
 }
-function lampGlow(cx, cy, rad, alpha) {
-  C.halo(cx - rad * 1.3, cy - rad, cx + rad * 1.3, cy + rad, '#ffc67c', alpha, (x, y) => { const q = Math.hypot((x - cx) * .78, y - cy) / rad; return q < 1 ? (1 - q) * (1 - q) * .5 : 0; });
+function lampGlow(cx, cy, rad, alpha) {                                                // smooth falloff: a dithered glow read as a grey box on phones
+  const g = C.g; g.save(); g.translate(cx, cy); g.scale(1.3, 1);
+  const gr = g.createRadialGradient(0, 0, 0, 0, 0, rad); gr.addColorStop(0, `rgba(255,198,124,${alpha * .7})`); gr.addColorStop(.45, `rgba(255,198,124,${alpha * .22})`); gr.addColorStop(1, 'rgba(255,198,124,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rad, 0, Math.PI * 2); g.fill(); g.restore();
 }
 /* fine material texture over the room, in half pixels: wood grain, weave, paper fibre, plaster */
 function roomTexture() {

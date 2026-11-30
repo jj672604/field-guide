@@ -86,6 +86,8 @@ nav a.on{color:var(--a1)}
 .sec>.guide{padding:0 14px 12px}.sec .guide li{margin:6px 0;line-height:1.45}.sec .guide p{color:var(--mute)}
 .chk{font:500 12px 'Instrument Sans';color:var(--a3);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .back{font:600 13px 'Instrument Sans';color:var(--a2);text-decoration:none;display:inline-block;padding:6px 0;min-height:36px}
+.ph{display:block;width:100%;text-align:left;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
+.ph .j{display:block;font:700 18px/1.35 var(--jp);color:var(--text)}.ph .r{display:block;font:500 12px var(--mono);color:var(--a2);margin-top:1px}.ph .e{display:block;font:400 14px 'Instrument Sans';color:var(--mute);margin-top:2px}
 .grp{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -161,6 +163,9 @@ const guideHtml = s => {
   let html = '', inList = false;
   for (const line of s.lines) {
     if (/^\s*\|?\s*-{3,}/.test(line)) continue;
+    const ph = line.match(/^\s*-\s+(.+?) \| (.+?) \| (.+)$/);                                            // phrase row: Japanese | romaji | English
+    if (ph && /[぀-ヿ一-鿿]/.test(ph[1])) { if (inList) { html += '</ul>'; inList = false; }
+      html += `<button class="ph tap" data-ph="${esc(ph[1])}" data-r="${esc(ph[2])}" data-e="${esc(ph[3])}"><span class="j">${esc(ph[1])}</span><span class="r">${esc(ph[2])}</span><span class="e">${esc(ph[3])}</span></button>`; continue; }
     const li = line.match(/^\s*[-*]\s+(.*)/);
     if (li) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${md(li[1])}</li>`; continue; }
     if (inList) { html += '</ul>'; inList = false; }
@@ -252,10 +257,11 @@ const views = {
         <div class="row"><a class="btn" href="tel:05038162787">Japan Visitor Hotline (English, 24h)</a></div>
       </div>
       <h2>My hotel</h2><textarea id="hotel" placeholder="Hotel name and address in Japanese (copy it from the booking)">${esc(h.hotel)}</textarea>
-      <div class="row"><button data-big="hotel">Show to taxi driver</button></div>
+      <div class="row"><button data-big="hotel">Show to taxi driver</button><a class="btn" href="https://apps.apple.com/app/id1254341709" target="_blank" rel="noopener">Call a taxi (GO)</a><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=%E3%83%88%E3%82%A4%E3%83%AC" target="_blank" rel="noopener">Nearest toilet</a></div>
       <h2>Clinic</h2><textarea id="clinic" placeholder="Clinic name, address, phone, appointment times">${esc(h.clinic)}</textarea>
       <div class="row"><button data-big="clinic">Show big</button></div>
       <h2>Notes</h2><textarea id="notes" placeholder="Anything else you need fast">${esc(h.notes)}</textarea>
+      ${(() => { const s = A.trip?.sections.find(x => x.title === 'Your Japan apps'); return s ? `<h2>Your Japan apps</h2><div class="card guide">${guideHtml(s)}</div>` : ''; })()}
       <h2>Guides</h2>${G.map((g, gi) => `<div class="li tap" data-g="${gi}"><div class="ic">本</div><div><div class="nm">${esc(g.name)}</div><div class="sub">${g.sections.length} sections</div></div><div class="d">›</div></div>`).join('')}
       <p class="sub" style="margin-top:18px">Data from your vault, built ${esc(FG.built)}.</p>
     </div>`;
@@ -314,7 +320,7 @@ function openPlace(id) {
   const s = sheet(`<div class="k">${esc(p.type)} · ${esc(p.area)}</div><h1>${esc(p.name)}</h1>
     <p>${esc(p.note)}</p>${p.detail ? `<p class="sub">${esc(p.detail)}</p>` : ''}${p.price ? `<p><span class="k">Price</span><br>${esc(p.price)}</p>` : ''}
     ${p.fixes.map(f => `<div class="fix">${md(f.replace(/^Checked (\d{4}-\d\d-\d\d): /, 'Checked $1 · '))}</div>`).join('')}
-    <div class="row">${map ? `<a class="btn pri" href="${esc(map)}" target="_blank" rel="noopener">Open in Maps</a>` : ''}
+    <div class="row">${map ? `<a class="btn pri" href="${esc(map)}" target="_blank" rel="noopener">Open in Maps</a>` : ''}${p.type === 'food' ? `<a class="btn" href="https://tabelog.com/en/rstLst/?sw=${encodeURIComponent(p.name.replace(/\s*\(.*?\)/g, ''))}" target="_blank" rel="noopener">Tabelog</a>` : ''}
       <button data-save>${saved.has(p.id) ? '★ Saved' : '☆ Save'}</button><button data-stamp>${visited[p.id] ? '印 Stamped' : '印 Stamp it'}</button></div>
     ${(() => { const ak = Object.keys(A).find(k => A[k].keys.length && inArea(A[k], p)); return ak ? `<button class="area-link tap" data-area="${ak}"><b>${esc(A[ak].jp)}</b><div class="nm">${esc(A[ak].title)} guide<div class="sub">${esc(A[ak].blurb || '')}</div></div><span class="d">›</span></button>` : ''; })()}
     <p class="sub" style="margin-top:14px">From: ${esc(p.source)}</p><div class="row"><button data-close>Close</button></div>`);
@@ -335,6 +341,8 @@ function stampFx(p) {
   toast(`Stamped · ${p.name} · ${Object.keys(visited).length} of ${P.length}`);
 }
 app.addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) openPlace(r.dataset.id); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (!b) return;                     // show a phrase big, to hand the phone over
+  sheet(`<div class="big">${esc(b.dataset.ph)}</div><p class="r" style="font:500 14px var(--mono);color:var(--a2);margin:10px 0 2px">${esc(b.dataset.r)}</p><p class="sub">${esc(b.dataset.e)}</p><div class="row"><button data-close>Close</button></div>`); });
 
 /* hero scenes (scene-*.js on scene-core.js), lit by Tokyo's clock; the picked scene is remembered on this phone */
 let capTimer = 0;

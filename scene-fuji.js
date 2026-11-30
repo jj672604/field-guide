@@ -52,7 +52,7 @@ function town(r) {
   const lt = C.LT, haze = lt.sky[5], fade = (c, f) => mixHex(c, haze, Math.pow(1 - f, 1.5) * (.6 - .35 * lt.dark));
   const ground = K(tone('#56604a', '#665a48', '#56604a')), field = K(tone('#7a7458', '#8a6e54', '#7a7458'));
   for (let y = VY - 2; y < 240; y++) { const f = clamp((y - VY) / 56); R(0, y, W, 1, fade(ground, f)); }
-  const roofs = ['#4a5a78', '#7a3e36', '#5c5c66', '#3e4a5c', '#6e6e78', '#8a5a3a', '#2e3a4e'], walls = ['#e6e0d2', '#d6cebe', '#c4c0b8', '#b8b2a8', '#e8dcc4'];
+  const roofs = ['#4a5a78', '#7a3e36', '#5c5c66', '#3e4a5c', '#6e6e78', '#8a5a3a', '#2e3a4e', '#3e6a6a', '#9a4a3a', '#5a7a4a'], walls = ['#e6e0d2', '#d6cebe', '#c4c0b8', '#b8b2a8', '#e8dcc4', '#d8c8a8', '#c8d0d4', '#e0ccc0'];
   const lit = .1 + .62 * lt.dark;
   for (let k = 0; k <= 20; k++) { const y = rowY(k), f = k / 20, sc = .5 + f * 1.6;
     for (let x = -4 + (r() * 6 | 0); x < W; ) {
@@ -64,7 +64,7 @@ function town(r) {
       if (tall) { R(x - 1, y - h - 1, w + 2, 1 + sc * .6, roof);
         for (let yy = y - h + 2; yy < y - 1; yy += 2 * sc | 0 || 2) for (let xx = x + 1; xx < x + w - 1; xx += 2) { const on = r() < lit; R(xx, yy, 1, 1, on ? (r() < .7 ? '#ffd890' : '#e8f0ff') : fade(K('#6a7690'), f)); if (on && r() < .08) twink.push([xx, yy]); } }
       else { const rh = Math.max(1, 1.6 * sc | 0); R(x - 1, y - h - rh, w + 2, rh, roof); R(x - 1, y - h - rh, w + 2, 1, mixHex(roof, '#ffffff', .18));
-        if (r() < lit * .7) { R(x + 1, y - h + 1, Math.max(1, sc | 0), Math.max(1, sc | 0), '#ffcf78'); if (r() < .06) twink.push([x + 1, y - h + 1]); } }
+        if (r() < lit * .7) { R(x + 1, y - h + 1, Math.max(1, sc | 0), Math.max(1, sc | 0), ['#ffcf78', '#ffcf78', '#ffe2a8', '#e8f0ff', '#ffb060'][r() * 5 | 0]); if (r() < .06) twink.push([x + 1, y - h + 1]); } }
       x += w + (r() < .3 ? 1 + (r() * 2 | 0) : 0); }
     if (k % 4 === 2) lamps.push(...Array.from({length: 10}, (_, i) => [((i * 53 + k * 31) % W), y - 1])); }
   // Kokudo 139 slanting through town, and the Fujikyu line

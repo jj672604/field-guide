@@ -19,7 +19,7 @@ C.mixHex = (a, b, f) => { const A = C.hexRGB(a), B = C.hexRGB(b); return C.toHex
 C.clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 // K: a dusk-lit design colour, pulled toward its night tint as the light goes
 C.K = h => { const LT = C.LT; if (LT.dark < .02) return h; const key = h + LT.dark; let v = kc.get(key); if (v) return v;
-  const [r, g, b] = C.hexRGB(h); v = C.mixHex(h, C.toHex(r * .34 + 10, g * .37 + 12, b * .5 + 37), LT.dark); kc.set(key, v); return v; };
+  const [r, g, b] = C.hexRGB(h); v = C.mixHex(h, C.toHex(r * .38 + 5, g * .39 + 7, b * .48 + 27), LT.dark); kc.set(key, v); return v; };
 C.tone = (day, warm, night) => C.mixHex(C.mixHex(day, warm, C.LT.warm), night, C.LT.dark);
 C.litP = () => .16 + .56 * C.LT.dark;                               // share of windows lit
 C.warmLit = () => C.LT.dark > .5 ? '#ffb85e' : '#ffd9a0';

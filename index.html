@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+JP:wght@500;700&family=DotGothic16&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#17141f;--surface:#211c2b;--raised:#2b2538;--line:#3a3249;--text:#ece6dc;--mute:#a69eb3;--a1:#f2937a;--a2:#6cc7bb;--a3:#f0c36d;
+:root{--bg:#17141f;--surface:#211c2b;--raised:#2b2538;--line:#3a3249;--text:#ece6dc;--mute:#a69eb3;--a1:#f2937a;--a2:#6cc7bb;--a3:#f0c36d;--a4:#b8a6f2;--a5:#7fb6ee;
 --mono:'JetBrains Mono',ui-monospace,monospace;--pix:'DotGothic16','Noto Sans JP',monospace;--jp:'Noto Sans JP',sans-serif;--ease:cubic-bezier(.2,.8,.2,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 'Instrument Sans',system-ui,sans-serif}
@@ -43,13 +43,13 @@ textarea{min-height:70px;resize:vertical}
 @media (min-width:640px){.hero canvas{width:100%;height:auto}.swipe-hint{display:none}}
 .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .qa button{flex-direction:column;padding:12px 4px;font:500 13px 'Instrument Sans';background:var(--surface);gap:2px;justify-content:center}
-.qa b{font:400 22px var(--pix);color:var(--a3)}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
+.qa b{font:400 22px var(--pix);color:var(--a3)}.qa [data-go=near] b{color:var(--a5)}.qa [data-go=food] b{color:var(--a1)}.qa [data-go=sight] b{color:var(--a2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0 4px}
 .chips button{flex:none;border-radius:999px;padding:8px 14px;min-height:38px;font:500 13px 'Instrument Sans'}
 .chips button.on{background:var(--a1);border-color:var(--a1);color:#1b1420}
 .li{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:400 18px var(--pix);background:var(--raised);color:var(--a2)}
-.ic.food{color:var(--a1)}.ic.shop{color:var(--a3)}
+.ic.food{color:var(--a1)}.ic.shop{color:var(--a3)}.ic.stay{color:var(--a4)}.ic.transit{color:var(--a5)}
 .nm{font:600 15px 'Instrument Sans';line-height:1.25}.sub{font-size:13px;color:var(--mute)}
 .d{font:600 12px var(--mono);color:var(--a2);text-align:right;white-space:nowrap}
 .star{color:var(--a3)}
@@ -69,7 +69,7 @@ nav a.on{color:var(--a1)}
 @keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .sheet.center{align-items:center}.sheet.center>div{background:none;border:0;animation:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.fix{font-size:13px;color:var(--mute);border-left:2px solid var(--a3);padding:2px 0 2px 10px;margin:6px 0}
+.fix{font-size:13px;color:var(--mute);border-left:2px solid var(--a2);padding:2px 0 2px 10px;margin:6px 0}
 .big{font:700 30px/1.35 var(--jp);white-space:pre-wrap;word-break:break-word}
 .guide p,.guide li{font-size:14px;color:var(--text)}.guide ul{padding-left:18px;margin:4px 0}.guide p{margin:4px 0}
 .guide a{color:var(--a2)}
@@ -77,17 +77,25 @@ nav a.on{color:var(--a1)}
 .toast.show{transform:none;opacity:1}
 .empty{color:var(--mute);font-size:14px;padding:16px 2px}
 .area-link{display:flex;align-items:center;gap:12px;margin-top:12px;width:100%;text-align:left;background:var(--surface);padding:12px 14px;border-radius:14px}
-.area-link b{font:400 22px var(--pix);color:var(--a3);min-width:44px;text-align:center}.area-link .nm{flex:1}.area-link .d{font-size:18px}
+.area-link b{font:400 22px var(--pix);color:var(--ac,var(--a2));min-width:44px;text-align:center}.area-link .nm{flex:1}.area-link .d{font-size:18px}
 .areas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.areas .area-link{margin:0;flex-direction:column;align-items:flex-start;gap:2px}.areas .area-link .d{display:none}
-.jump{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;margin:10px -14px 0;padding:8px 14px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.jump{margin:10px 0 0;padding:0}.jump button{padding:6px 11px;min-height:34px;font-size:12.5px}
+.totop{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:6;border-radius:999px;padding:9px 14px;font:600 13px 'Instrument Sans';background:var(--raised);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s}.totop.show{opacity:1;pointer-events:auto}
 .sec{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-top:10px;scroll-margin-top:62px}
 .sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font:700 17px 'Bricolage Grotesque'}
 .sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:'+';font:500 20px var(--mono);color:var(--mute)}.sec[open]>summary::after{content:'\2212'}
 .sec>.guide{padding:0 14px 12px}.sec .guide li{margin:6px 0;line-height:1.45}.sec .guide p{color:var(--mute)}
-.chk{font:500 12px 'Instrument Sans';color:var(--a3);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chk{font:500 12px 'Instrument Sans';color:#c4bccf;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .back{font:600 13px 'Instrument Sans';color:var(--a2);text-decoration:none;display:inline-block;padding:6px 0;min-height:36px}
 .ph{display:block;width:100%;text-align:left;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
 .ph .j{display:block;font:700 18px/1.35 var(--jp);color:var(--text)}.ph .r{display:block;font:500 12px var(--mono);color:var(--a2);margin-top:1px}.ph .e{display:block;font:400 14px 'Instrument Sans';color:var(--mute);margin-top:2px}
+.chk::before{content:'✓ ';color:var(--a2);font-weight:700}
+.show{position:fixed;inset:0;z-index:30;background:#fbf7ee;color:#1b1420;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px);animation:enter .2s var(--ease) both}
+.show .sj{font-family:var(--jp);font-weight:700;line-height:1.25;word-break:break-word;white-space:pre-wrap;max-width:100%}
+.show .sr{font:500 16px var(--mono);color:#3c6e68;margin-top:18px}.show .se{font:500 16px 'Instrument Sans';color:#5a5262;margin-top:6px}
+.show .sx{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);font:500 12px 'Instrument Sans';color:#8a8292}
+.ask{margin-top:10px;display:flex;gap:6px}.ask input{flex:1}.ask button{flex:none}
+.ans h1{font-size:22px}.ans .note{font-size:14px;margin:6px 0;padding-left:10px;border-left:2px solid var(--a5)}
 .grp{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -193,14 +201,16 @@ const views = {
         <div><div class="k">${esc(small)}</div><h1>${esc(big)}</h1></div>
         <div class="k" style="text-align:right">${Object.keys(visited).length} 印<br>${P.length} places</div></div>
       <input id="q0" type="search" placeholder="Search places, food, how-tos" style="margin-top:12px" autocomplete="off">
+      <form class="ask" id="askF"><input id="askQ" type="text" placeholder="Ask: it's 7pm in Shinjuku, what should I do?" autocomplete="off" enterkeyhint="go"><button class="btn pri" type="submit">Ask</button></form>
       <div class="qa">
         <button data-go="near"><b>近</b>Near me</button><button data-go="food"><b>食</b>Food</button><button data-go="shop"><b>店</b>Shops</button>
         <button data-go="sight"><b>景</b>Sights</button><button data-go="saved"><b>★</b>Saved</button><button data-go="help"><b style="color:var(--a1)">助</b>Help</button>
       </div>
-      ${Object.keys(A).length ? `<h2>Area guides</h2><div class="areas">${Object.entries(A).map(([k, a]) => `<button class="area-link tap" data-area="${k}"><b>${esc(a.jp)}</b><div class="nm">${esc(a.title)}</div></button>`).join('')}</div>` : ''}
+      ${Object.keys(A).length ? `<h2>Area guides</h2><div class="areas">${Object.entries(A).map(([k, a]) => `<button class="area-link tap" data-area="${k}" ${acol(k)}><b>${esc(a.jp)}</b><div class="nm">${esc(a.title)}</div></button>`).join('')}</div>` : ''}
       <h2>Saved</h2>${sv.length ? sv.map(p => item({p})).join('') : '<div class="empty">Tap ★ on any place to keep it here.</div>'}
     </div>`;
     app.querySelectorAll('.areas [data-area]').forEach(b => b.onclick = () => openArea(b.dataset.area));
+    $('#askF').onsubmit = e => { e.preventDefault(); ask($('#askQ').value); };
     $('#q0').addEventListener('keydown', e => { if (e.key === 'Enter') go('find', {q: e.target.value}); });
     app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
       const g = b.dataset.go;
@@ -232,7 +242,7 @@ const views = {
     function list() {
       const r = findPlaces(findState), gs = findGuides(findState.q);
       const qa = norm(findState.q), ak = qa.length > 2 && Object.keys(A).find(k => A[k].keys.some(w => w.includes(qa) || qa.includes(w)) || norm(A[k].title).includes(qa));
-      $('#res').innerHTML = (ak ? `<button class="area-link tap" data-area="${ak}" style="margin:6px 0 10px"><b>${esc(A[ak].jp)}</b><div class="nm">${esc(A[ak].title)} guide<div class="sub">Everything for the area on one page</div></div><span class="d">›</span></button>` : '') + `<div class="k" style="margin:6px 0">${r.length} place${r.length === 1 ? '' : 's'}${findState.near && here ? ' · nearest first, by area' : ''}</div>`
+      $('#res').innerHTML = (ak ? `<button class="area-link tap" data-area="${ak}" style="margin:6px 0 10px;--ac:${AREA_COL[ak] || 'var(--a2)'}"><b>${esc(A[ak].jp)}</b><div class="nm">${esc(A[ak].title)} guide<div class="sub">Everything for the area on one page</div></div><span class="d">›</span></button>` : '') + `<div class="k" style="margin:6px 0">${r.length} place${r.length === 1 ? '' : 's'}${findState.near && here ? ' · nearest first, by area' : ''}</div>`
         + (r.length ? r.slice(0, 120).map(item).join('') : '<div class="empty">Nothing matches. Try fewer words.</div>')
         + (gs.length ? `<h2>From your guides</h2>` + gs.map(({g, s}) => `<div class="card guide" style="margin-bottom:8px"><div class="k">${esc(g.name)}</div><div class="nm">${esc(s.title)}</div>${guideHtml(s)}</div>`).join('') : '');
     }
@@ -268,7 +278,7 @@ const views = {
     ['hotel', 'clinic', 'notes'].forEach(k => $('#' + k).oninput = e => { h[k] = e.target.value; store.set('help', h); });
     app.querySelectorAll('[data-big]').forEach(b => b.onclick = () => {
       const t = h[b.dataset.big].trim(); if (!t) return toast('Type it in first.');
-      sheet(`<div class="big">${esc(t)}</div><div class="row"><button data-close>Close</button></div>`);
+      showBig(t, '', '');
     });
     app.querySelectorAll('[data-g]').forEach(r => r.onclick = () => {
       const g = G[r.dataset.g], ak = Object.keys(A).find(k => A[k].guide === g.name); if (ak) return openArea(ak);
@@ -278,6 +288,8 @@ const views = {
 };
 /* area guide pages: checked facts in short sections, then every place in the area grouped by kind */
 const A = FG.areas || {};
+const AREA_COL = {tokyo: 'var(--a1)', fuji: 'var(--a5)', daytrips: 'var(--a2)', kyoto: '#e8806e', hokkaido: '#9fd4ec', phrases: 'var(--a4)', trip: 'var(--a3)'};
+const acol = k => `style="--ac:${AREA_COL[k] || 'var(--a2)'}"`;
 let areaJump = '';
 const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const wordIn = (t, k) => new RegExp('(^|[^a-z])' + k.split('.').join('[.]')).test(t);                            // whole-word start: 'uji' must not match Fujiyoshida
@@ -292,7 +304,7 @@ function areaView(id) {
   app.innerHTML = `<div class="view">
     <a class="back" href="#today">‹ Today</a>
     <div class="k">Area guide · checked ${esc(a.checked || FG.built)}</div>
-    <h1>${esc(a.title)} <span class="jp" style="font-size:16px">${esc(a.jp)}</span></h1>
+    <h1>${esc(a.title)} <span class="jp" style="font-size:16px;color:${AREA_COL[id] || 'var(--mute)'}">${esc(a.jp)}</span></h1>
     <div class="chips jump" id="jump">${secs.map(s => `<button data-j="${slug(s.title)}">${esc(s.title)}</button>`).join('')}${ps.length ? `<button data-j="places">Places (${ps.length})</button>` : ''}</div>
     ${secs.map((s, i) => `<details class="sec" id="s-${slug(s.title)}" ${i < 2 ? 'open' : ''}><summary>${esc(s.title)}</summary><div class="guide">${guideHtml(s)}</div></details>`).join('')}
     ${ps.length ? `<details class="sec" id="s-places" open><summary>Places (${ps.length})</summary><div style="padding:0 14px 8px">
@@ -301,10 +313,69 @@ function areaView(id) {
     ${src ? `<details class="sec" id="s-sources"><summary>Sources</summary><div class="guide">${guideHtml(src)}</div></details>` : ''}
     ${ps.length ? '<p class="sub" style="margin-top:14px">Tap a place for the map, its notes, save and stamp.</p>' : ''}
   </div>`;
+  const top = document.createElement('button'); top.className = 'totop'; top.textContent = '↑ Sections'; app.firstElementChild.appendChild(top);
+  top.onclick = () => $('#jump').scrollIntoView({behavior: 'smooth', block: 'center'});
+  const onScroll = () => { if (!top.isConnected) return removeEventListener('scroll', onScroll); top.classList.toggle('show', scrollY > 500); }; addEventListener('scroll', onScroll, {passive: true});
   $('#jump').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const d = $('#s-' + b.dataset.j); d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); };
   if (areaJump) { const d = $('#s-' + areaJump); areaJump = ''; if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({block: 'start'})); } }
 }
 const openArea = (id, sec = '') => { areaJump = sec; go(id); };
+/* Ask: answers "it's 7pm in Shinjuku, what should I do?" offline from the guide (time, area, today's date notes, your places),
+   then hands the same question with your list to Claude or Google Maps when there's signal. No AI runs in the app itself. */
+const DISTRICTS = ['shinjuku', 'shibuya', 'harajuku', 'omotesando', 'aoyama', 'ginza', 'asakusa', 'akihabara', 'ueno', 'roppongi', 'azabudai', 'koenji', 'nakano', 'ikebukuro',
+  'tsukiji', 'toyosu', 'odaiba', 'nihonbashi', 'tokyo station', 'daikanyama', 'nakameguro', 'shimokitazawa', 'ryogoku', 'okachimachi', 'haneda', 'kyoto', 'gion', 'arashiyama', 'fushimi',
+  'nara', 'osaka', 'sapporo', 'susukino', 'otaru', 'kawaguchiko', 'fujiyoshida', 'yokohama', 'kamakura', 'takao', 'kawagoe', 'hakone', 'nikko'];
+const MNAME = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MON = {jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12};
+function tokyoNow() { try { const p = {}; new Intl.DateTimeFormat('en-US', {timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', weekday: 'short', hourCycle: 'h23'}).formatToParts(new Date()).forEach(x => p[x.type] = x.value);
+  return {m: +p.month, d: +p.day, h: +p.hour % 24 + +p.minute / 60, wd: p.weekday}; } catch { const n = new Date(); return {m: n.getMonth() + 1, d: n.getDate(), h: n.getHours(), wd: ''}; } }
+function parseAsk(t) {
+  const q = norm(t), now = tokyoNow();
+  let h = now.h, m = now.m, d = now.d;
+  const tm = q.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/);
+  if (tm && (tm[3] || tm[2] || /\b(at|it'?s|its|around|by)\s+\d/.test(q))) { h = +tm[1] % 24 + (tm[2] ? +tm[2] / 60 : 0); if (tm[3] === 'pm' && h < 12) h += 12; if (tm[3] === 'am' && h >= 12) h -= 12; }
+  else if (/tonight|evening/.test(q)) h = 19; else if (/morning|breakfast/.test(q)) h = 8; else if (/lunch|afternoon/.test(q)) h = 12.5; else if (/late night|midnight/.test(q)) h = 23.5;
+  const dm = q.match(/\b(jan|dec)[a-z]*\s+(\d{1,2})\b/); if (dm) { m = MON[dm[1]]; d = +dm[2]; } else if (/tomorrow/.test(q)) { d += 1; if (m === 12 && d > 31) { m = 1; d = 1; } }
+  const area = DISTRICTS.find(a => wordIn(q, a)) || '';
+  const want = /eat|food|dinner|lunch|breakfast|hungry|ramen|sushi|restaurant|drink|bar|snack|coffee|cafe/.test(q) ? 'food' : /shop|buy|store|gift|souvenir/.test(q) ? 'shop' : /see|visit|sight|walk|view|temple|shrine/.test(q) ? 'sight' : '';
+  return {q, h, m, d, area, want, text: t.trim()};
+}
+const onDate = (line, m, d) => { const re = /\b(Dec|Jan)\s+(\d{1,2})(?:\s+(?:to|and)\s+(?:(Dec|Jan)\s+)?(\d{1,2}))?/g; let x;               // "Dec 29 to 31", "Jan 2 and 3", "Dec 26 to Jan 3"
+  const v = (mm, dd) => (mm === 1 ? 13 : mm) * 40 + dd, now = v(m, d);
+  while ((x = re.exec(line))) { const a = v(MON[x[1].toLowerCase()], +x[2]), b = x[4] ? v(MON[(x[3] || x[1]).toLowerCase()], +x[4]) : a; if (now >= a && now <= b) return true; }
+  return false; };
+function ask(text) {
+  if (!text.trim()) return toast('Type a question first.');
+  const a = parseAsk(text), hh = Math.floor(a.h), mm = Math.round((a.h - hh) * 60), clock = `${(hh % 12) || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`;
+  const meal = a.h >= 6 && a.h < 10.5 ? 'breakfast' : a.h >= 11 && a.h < 14.5 ? 'lunch' : a.h >= 17 && a.h < 21.5 ? 'dinner' : a.h >= 21.5 || a.h < 4 ? 'late-night food' : '';
+  const want = a.want || (meal ? 'food' : 'sight'), where = a.area ? a.area.replace(/\b\w/g, c => c.toUpperCase()) : 'near you';
+  // notes for that date and area from every guide
+  const areaG = new Set(Object.values(A).map(x => x.guide)), dated = [], local = [];                        // dated notes from any guide; area notes only from the checked area guides
+  G.forEach(g => g.sections.forEach(s => { if (s.title === 'Sources') return; s.lines.forEach(l => { const t = l.replace(/^\s*-\s*/, '');
+    if (/\|/.test(t)) return; if (onDate(t, a.m, a.d)) dated.push(t); else if (a.area && areaG.has(g.name) && wordIn(norm(t), a.area)) local.push(t); }); }));
+  const notes = [...dated.slice(0, 4), ...local.slice(0, 3)];
+  // places: in the area, matching what you want, saved first
+  let ps = P.filter(p => !a.area || wordIn(norm(p.name + ' ' + p.area), a.area));
+  const pick = ps.filter(p => p.type === want); ps = (pick.length ? pick : ps).sort((x, y) => (saved.has(y.id) - saved.has(x.id)) || (y.note.length - x.note.length)).slice(0, 8);
+  const tips = {breakfast: 'Most cafes open at 10 or 11. Early options: Komeda, Doutor, or a hot set at Matsuya, Sukiya or Nakau.',
+    lunch: 'Lunch sets (teishoku) are the best value from about 11:00 to 14:00.', dinner: 'Dinner rush is about 18:00 to 20:00. Small places fill up, so book or go early or late.',
+    'late-night food': 'Ramen shops, izakaya and chains run late. Konbini are open 24 hours.'};
+  const mapsQ = `${meal || (want === 'shop' ? 'shopping' : want === 'sight' ? 'things to do' : 'food')} near ${a.area ? where : 'me'}`;
+  const prompt = `I'm a visitor in Japan. It's ${clock} on ${MNAME[a.m]} ${a.d}${a.area ? `, and I'm in ${where}` : ''}. My question: "${a.text}". ` +
+    (ps.length ? `Places on my own list there: ${ps.map(p => `${p.name} (${p.note.slice(0, 60)})`).join('; ')}. ` : '') +
+    `Suggest what to do in the next few hours: places open now, walkable or one train stop, with a backup. Keep it short.`;
+  const s = sheet(`<div class="ans"><div class="k">Ask · works offline</div><h1>${esc(clock)} · ${esc(where)}</h1><p class="sub">${MNAME[a.m]} ${a.d}${meal ? ` · ${meal} time` : ''}</p>
+    ${meal && tips[meal] ? `<div class="note">${esc(tips[meal])}</div>` : ''}
+    ${notes.map(n => `<div class="note">${md(n)}</div>`).join('')}
+    <h2>From your list${a.area ? ` in ${esc(where)}` : ''}</h2>${ps.length ? ps.map(p => item({p})).join('') : '<div class="empty">Nothing on your list there yet. Try the buttons below.</div>'}
+    <h2>Ask online</h2><p class="sub">Your question, the time and these places go along with it.</p>
+    <div class="row"><a class="btn pri" id="askClaude" href="https://claude.ai/new?q=${encodeURIComponent(prompt)}" target="_blank" rel="noopener">Ask Claude</a>
+      <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQ)}" target="_blank" rel="noopener">Google Maps: ${esc(mapsQ)}</a></div>
+    <div class="row"><button data-close>Close</button></div></div>`);
+  s.querySelector('#askClaude').addEventListener('click', () => { try { navigator.clipboard.writeText(prompt); toast('Question copied too, in case Claude opens empty.'); } catch {} });
+  s.addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) { s.remove(); openPlace(r.dataset.id); } });
+}
+console.assert(parseAsk("it's 7pm in shinjuku").h === 19 && parseAsk("it's 7pm in shinjuku").area === 'shinjuku' && onDate('Dec 29 to 31: closed', 12, 30) && !onDate('Dec 29 to 31', 1, 2) && onDate('Dec 26 to Jan 3', 1, 2), 'ask parsing');
 let findState = {q: '', type: 'all', near: false, only: ''};
 function go(v, st) { if (v === 'find') findState = {...{q: '', type: 'all', near: false, only: ''}, ...st}; if (location.hash !== '#' + v) location.hash = '#' + v; else route(); }
 
@@ -322,7 +393,7 @@ function openPlace(id) {
     ${p.fixes.map(f => `<div class="fix">${md(f.replace(/^Checked (\d{4}-\d\d-\d\d): /, 'Checked $1 · '))}</div>`).join('')}
     <div class="row">${map ? `<a class="btn pri" href="${esc(map)}" target="_blank" rel="noopener">Open in Maps</a>` : ''}${p.type === 'food' ? `<a class="btn" href="https://tabelog.com/en/rstLst/?sw=${encodeURIComponent(p.name.replace(/\s*\(.*?\)/g, ''))}" target="_blank" rel="noopener">Tabelog</a>` : ''}
       <button data-save>${saved.has(p.id) ? '★ Saved' : '☆ Save'}</button><button data-stamp>${visited[p.id] ? '印 Stamped' : '印 Stamp it'}</button></div>
-    ${(() => { const ak = Object.keys(A).find(k => A[k].keys.length && inArea(A[k], p)); return ak ? `<button class="area-link tap" data-area="${ak}"><b>${esc(A[ak].jp)}</b><div class="nm">${esc(A[ak].title)} guide<div class="sub">${esc(A[ak].blurb || '')}</div></div><span class="d">›</span></button>` : ''; })()}
+    ${(() => { const ak = Object.keys(A).find(k => A[k].keys.length && inArea(A[k], p)); return ak ? `<button class="area-link tap" data-area="${ak}" ${acol(ak)}><b>${esc(A[ak].jp)}</b><div class="nm">${esc(A[ak].title)} guide<div class="sub">${esc(A[ak].blurb || '')}</div></div><span class="d">›</span></button>` : ''; })()}
     <p class="sub" style="margin-top:14px">From: ${esc(p.source)}</p><div class="row"><button data-close>Close</button></div>`);
   s.querySelector('[data-area]')?.addEventListener('click', e => { s.remove(); openArea(e.currentTarget.dataset.area); });
   s.querySelector('[data-save]').onclick = e => {
@@ -341,8 +412,15 @@ function stampFx(p) {
   toast(`Stamped · ${p.name} · ${Object.keys(visited).length} of ${P.length}`);
 }
 app.addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) openPlace(r.dataset.id); });
-document.addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (!b) return;                     // show a phrase big, to hand the phone over
-  sheet(`<div class="big">${esc(b.dataset.ph)}</div><p class="r" style="font:500 14px var(--mono);color:var(--a2);margin:10px 0 2px">${esc(b.dataset.r)}</p><p class="sub">${esc(b.dataset.e)}</p><div class="row"><button data-close>Close</button></div>`); });
+/* show mode: one phrase full screen, light page and dark text so it reads from across a counter; tap anywhere to close */
+function showBig(jp, ro, en) {
+  const o = document.createElement('div'); o.className = 'show'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', en || jp);
+  o.innerHTML = `<div class="sj">${esc(jp)}</div>${ro ? `<div class="sr">${esc(ro)}</div>` : ''}${en ? `<div class="se">${esc(en)}</div>` : ''}<div class="sx">Tap anywhere to close</div>`;
+  const len = [...jp.replace(/\s/g, '')].length || 1, area = innerWidth * innerHeight * .42;
+  o.querySelector('.sj').style.fontSize = Math.round(Math.max(34, Math.min(150, Math.sqrt(area / len) * .92))) + 'px';   // biggest size that still fits
+  o.onclick = () => o.remove(); document.body.appendChild(o);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (b) showBig(b.dataset.ph, b.dataset.r, b.dataset.e); });
 
 /* hero scenes (scene-*.js on scene-core.js), lit by Tokyo's clock; the picked scene is remembered on this phone */
 let capTimer = 0;
@@ -359,7 +437,7 @@ function startScene() {
   let phase = '';
   const caption = () => { cap.innerHTML = `<b>${esc(def.place)} ${esc(tokyoTime())}</b> · ${esc(phase)} <span>· tap a building to explore</span>`; };
   const slot = $('#areaSlot'), ar = A[def.area];
-  slot.innerHTML = ar ? `<button class="area-link tap" id="areaBtn"><b>${esc(ar.jp)}</b><div class="nm">${esc(ar.title)} guide<div class="sub">${esc(ar.blurb || '')}</div></div><span class="d">›</span></button>` : '';
+  slot.innerHTML = ar ? `<button class="area-link tap" id="areaBtn" ${acol(def.area)}><b>${esc(ar.jp)}</b><div class="nm">${esc(ar.title)} guide<div class="sub">${esc(ar.blurb || '')}</div></div><span class="d">›</span></button>` : '';
   if (ar) $('#areaBtn').onclick = () => openArea(def.area);
   Scenes.mount(c, id, {onSpot: h => h.area ? openArea(h.area, h.sec || '') : go('find', h.q ? {q: h.q} : {type: h.type}), onPhase: lt => { phase = lt.name; caption(); }});
   capTimer = setInterval(() => c.isConnected ? caption() : clearInterval(capTimer), 30000);

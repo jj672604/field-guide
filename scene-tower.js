@@ -6,7 +6,7 @@
    Zojoji's main hall in Shiba Park below-left. Landmark Light: warm orange in autumn and winter (white in summer),
    sunset until midnight. Interior: natural materials and a winter kotatsu. Engine: scene-core.js */
 (function () {
-const C = Scenes.core, {W, H} = C, {R, K, mk, rng32, mixHex, litP, dith, hash, vnoise, clamp, tone} = C;
+const C = Scenes.core, {W, H} = C, {R, K, mk, rng32, mixHex, litP, dith, hash, vnoise, clamp, tone, line} = C;
 const WX0 = 40, WX1 = 440, WY0 = 18, WY1 = 204, HZ = 110;                   // window, horizon (eye level)
 const MULL = [WX0, 173, 307, WX1];
 const bx = b => 250 + (b - 252.5) * 13;                                    // compass bearing -> screen x
@@ -162,6 +162,38 @@ function room(lt) {
   // linen lounge chair with a throw
   const linen = C.tone('#a89a86', '#a08a76', '#3a3434'), linenD = mixHex(linen, '#000000', .25);
   R(330, 214, 64, 26, linen); R(330, 200, 64, 16, linenD); R(326, 206, 8, 34, linenD); R(390, 206, 8, 34, linenD); R(340, 212, 30, 22, C.tone('#7a5a4a', '#7a5444', '#2e2226'));
+  // framed sumi-e print on the right wall, lit by a small brass picture light
+  R(446, 52, 28, 40, K('#2a2420')); R(448, 54, 24, 36, C.tone('#efe8da', '#ecd8c0', '#4a423e')); R(450, 56, 20, 32, C.tone('#e6dfd0', '#e4ceb4', '#433b38'));
+  for (let i = 0; i < 9; i++) R(451 + i * 2, 80 - Math.abs(i - 4) * 3.2, 2, 4 + Math.abs(i - 4) * 3.2, K('#3a3634'));                     // ink Fuji
+  R(452, 61, 3, 3, K('#c83a2a')); R(454, 48, 12, 2, K('#b08a40')); R(459, 46, 2, 3, K('#b08a40'));                                         // hanko seal, picture light
+  // guitar on a stand against the right wall
+  const gw = K('#9a5a2a'), gwD = K('#6a3a1a'); R(449, 194, 18, 14, gw); R(451, 186, 14, 10, gw); R(452, 196, 12, 10, gwD); R(456, 197, 4, 4, K('#1e1612'));
+  R(457, 140, 2, 47, K('#3a2a1e')); R(455, 136, 6, 6, K('#2a2018')); for (let y = 144; y < 186; y += 5) R(457, y, 2, .5, K('#c8b890'));
+  R(448, 208, 20, 2, K('#2a2420')); R(450, 210, 2, 8, K('#2a2420')); R(464, 210, 2, 8, K('#2a2420'));
+  // a big monstera in a ceramic pot by the left glass
+  const lf = K('#2e5a3a'), lfL = K('#4a7a4a'), lfD = K('#1e3e2a');
+  R(50, 200, 20, 18, K('#d8d0c4')); R(50, 200, 20, 2, K('#efe8dc')); R(50, 214, 20, 4, K('#b8b0a4'));
+  for (const [cx, cy, r2, ang] of [[46, 150, 13, -.6], [70, 140, 14, .5], [56, 170, 12, -.2], [80, 168, 11, .9], [40, 180, 10, -1], [64, 120, 11, .1]]) {
+    line(60, 200, cx, cy + r2 * .6, lfD, 1);
+    for (let yy = -r2; yy <= r2; yy += .5) for (let xx = -r2 * 1.2; xx <= r2 * 1.2; xx += .5) { const u = xx * Math.cos(ang) + yy * Math.sin(ang), v = -xx * Math.sin(ang) + yy * Math.cos(ang);
+      if ((u / (r2 * 1.15)) ** 2 + (v / r2) ** 2 > 1) continue; if (Math.abs(Math.sin(Math.atan2(v, u) * 4)) > .92 && Math.hypot(u, v) > r2 * .45) continue;   // the split leaf edges
+      R(cx + xx, cy + yy, .5, .5, v < -r2 * .3 ? lfL : Math.abs(u) < .6 ? lfD : lf); } }
+  // art books stacked on the floor, records leaning on the credenza
+  [['#c8302a', 26], ['#e8e0d0', 24], ['#2a4a6a', 27], ['#d8a83a', 22]].forEach(([c, w], i) => { R(86 + (i % 2) * 2, 216 - i * 3, w, 3, K(c)); R(86 + (i % 2) * 2, 216 - i * 3, w, .5, K(mixHex(c, '#ffffff', .3))); });
+  [['#e8a03a', 0], ['#2a2a30', 3], ['#5a8ab8', 6], ['#e8e0d0', 9]].forEach(([c, dx]) => { R(241 + dx, 198 - dx * .2, 9, 12, K(c)); R(241 + dx, 198 - dx * .2, .5, 12, K('#1e1a18')); });
+  // a round marble side table by the chair: wine glass and a candle (the flame moves, see frame)
+  R(300, 206, 24, 3, K('#e8e4dc')); R(300, 206, 24, 1, K('#f6f4ee')); for (let i = 0; i < 6; i++) R(303 + i * 3.5, 207, 1.5, .5, K('#c8c4bc')); R(310, 209, 3, 14, K('#b08a40')); R(304, 222, 15, 2, K('#b08a40'));
+  R(304, 198, 3, 2, K('#6a2a3a')); R(305, 200, 1, 5, K('#d8e0e8')); R(303.5, 205, 4, .5, K('#d8e0e8'));                                          // red wine
+  R(314, 200, 4, 6, K('#efe6d6')); R(315.5, 199, 1, 1, K('#2a2420'));
+  // a knit throw over the chair arm, slippers by the rug
+  for (let i = 0; i < 6; i++) R(388, 204 + i * 3, 12, 3, i % 2 ? C.tone('#c8b8a0', '#c0a48a', '#3e3634') : C.tone('#e4d8c4', '#dcc4a8', '#4a423e'));
+  R(66, 256, 9, 4, K('#6a5a50')); R(77, 257, 9, 4, K('#6a5a50')); R(66, 256, 9, 1, K('#8a7a70')); R(77, 257, 9, 1, K('#8a7a70'));
+  // a washi pendant over the seating, on a long cord from the ceiling
+  R(126.5, WY0, 1, 40, lampOn ? '#6a5040' : K('#2a2420')); R(118, 58, 19, 11, lampOn ? '#ffe2b0' : K('#efe6d6')); R(116, 61, 23, 6, lampOn ? '#ffeac0' : K('#f4ece0'));
+  for (let x = 118; x < 138; x += 3) R(x, 58, .5, 11, lampOn ? '#f0c890' : K('#d8ccbc')); R(122, 69, 11, 1, K('#2a2420'));
+  // an open book and reading glasses on the kotatsu
+  R(118, 215, 14, 6, K('#f2ece0')); R(124.5, 215, 1, 6, K('#c8c0b0')); for (let y = 216; y < 220; y += 1.5) { R(119, y, 5, .5, K('#a8a090')); R(126, y, 5, .5, K('#a8a090')); }
+  R(134, 218, 3, 2, K('#2a2420')); R(138, 218, 3, 2, K('#2a2420')); R(137, 218.5, 1, .5, K('#2a2420'));
   // the kotatsu: low table over a quilted futon, mikan in a bowl, a cast-iron teapot and cups
   const quilt = C.tone('#8a4a3a', '#8a4434', '#3a2226'), quiltL = C.tone('#a86a52', '#a8644c', '#4a2e2e'), quiltD = mixHex(quilt, '#000000', .3);
   R(120, 230, 160, 30, quilt); for (let x = 124; x < 276; x += 10) for (let y = 232; y < 258; y += 8) R(x + ((y >> 3) % 2) * 5, y, 4, 4, quiltL); R(120, 258, 160, 4, quiltD);
@@ -203,7 +235,7 @@ function build(lt) {
   C.g = fx; city(r, 1, 13); expressway();                                       // far city and the expressway deck
   C.g = vx; city(r, 14, 17); landmarks(r); tokyoTower(lt); city(r, 18, 24); zojoji();   // nearer rows hide the tower's foot
   C.g = rx; const lamp = room(lt); roomTexture();
-  if (lamp) lampGlow(415, 154, 70, .32 * lt.dark);
+  if (lamp) { lampGlow(415, 154, 70, .32 * lt.dark); lampGlow(127, 66, 46, .3 * lt.dark); lampGlow(460, 60, 22, .25 * lt.dark); }   // floor lantern, pendant, picture light
   return {sky, clouds, far: mc, mid: fc, view: vc, room: rc, twink, roads, beacons, cranes, plumes};
 }
 
@@ -240,6 +272,7 @@ function frame(t, S) {
   if (night) { main.globalAlpha = .08; R(398, 120, 34, 70, '#ffd8a0'); main.globalAlpha = 1; }                                 // the lantern reflected in the glass
   main.restore();
   main.drawImage(S.room, 0, 0);
+  if (C.LT.dark > .3) { const fl = Math.sin(t / 90) * .5 + Math.sin(t / 37) * .3; R(315.5 + fl * .5, 196.5, 1, 2, '#ffd27a'); R(315.8, 197.5, .5, 1, '#fff6d0'); C.g.globalAlpha = .18; R(311, 193, 9, 8, '#ffcf80'); C.g.globalAlpha = 1; }   // candle flame
   const a = t / 300; R(172 + Math.cos(a) * 3, 192 + Math.sin(a), .5, .5, '#d8c8a0');                                       // record spinning
   for (let i = 0; i < 5; i++) { const k = ((t / 90) + i * 6) % 26; R(208 + Math.sin(t / 300 + i) * 2, 204 - k, .5, .5, 'rgba(255,255,255,' + (.55 - k / 50) + ')'); }   // steam from the teapot
   // the cat asleep on the kotatsu: breathing, the odd tail flick

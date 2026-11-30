@@ -81,7 +81,7 @@ nav a.on{color:var(--a1)}
 .area-link b{font:400 22px var(--pix);color:var(--ac,var(--a2));min-width:44px;text-align:center}.area-link .nm{flex:1}.area-link .d{font-size:18px}
 .areas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.areas .area-link{margin:0;flex-direction:column;align-items:flex-start;gap:2px}.areas .area-link .d{display:none}
 .jump{margin:10px 0 0;padding:0}.jump button{padding:6px 11px;min-height:34px;font-size:12.5px}
-.totop{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:6;border-radius:999px;padding:9px 14px;font:600 13px 'Instrument Sans';background:var(--raised);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s}.totop.show{opacity:1;pointer-events:auto}
+.totop{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:6;border-radius:999px;padding:9px 14px;font:600 13px 'Instrument Sans';background:var(--raised);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s}.totop.vis{opacity:1;pointer-events:auto}
 .sec{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-top:10px;scroll-margin-top:12px}
 .sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font:700 17px 'Bricolage Grotesque'}
 .sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:'+';font:500 20px var(--mono);color:var(--mute)}.sec[open]>summary::after{content:'\2212'}
@@ -91,10 +91,10 @@ nav a.on{color:var(--a1)}
 .ph{display:block;width:100%;text-align:left;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0}
 .ph .j{display:block;font:700 18px/1.35 var(--jp);color:var(--text)}.ph .r{display:block;font:500 12px var(--mono);color:var(--a2);margin-top:1px}.ph .e{display:block;font:400 14px 'Instrument Sans';color:var(--mute);margin-top:2px}
 .chk::before{content:'✓ ';color:var(--a2);font-weight:700}
-.show{position:fixed;inset:0;z-index:30;background:#fbf7ee;color:#1b1420;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px);animation:enter .2s var(--ease) backwards}
-.show .sj{font-family:var(--jp);font-weight:700;line-height:1.25;word-break:break-word;white-space:pre-wrap;max-width:100%}
-.show .sr{font:500 16px var(--mono);color:#3c6e68;margin-top:18px}.show .se{font:500 16px 'Instrument Sans';color:#5a5262;margin-top:6px}
-.show .sx{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);font:500 12px 'Instrument Sans';color:#8a8292}
+.bigsay{position:fixed;inset:0;z-index:30;background:#fbf7ee;color:#1b1420;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px);animation:enter .2s var(--ease) backwards}
+.bigsay .sj{font-family:var(--jp);font-weight:700;line-height:1.25;word-break:break-word;white-space:pre-wrap;max-width:100%}
+.bigsay .sr{font:500 16px var(--mono);color:#3c6e68;margin-top:18px}.bigsay .se{font:500 16px 'Instrument Sans';color:#5a5262;margin-top:6px}
+.bigsay .sx{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);font:500 12px 'Instrument Sans';color:#8a8292}
 .ask{margin-top:10px;display:flex;gap:6px}.ask input{flex:1}.ask button{flex:none}
 .ans h1{font-size:22px}.ans .note{font-size:14px;margin:6px 0;padding-left:10px;border-left:2px solid var(--a5)}
 .grp{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px}
@@ -319,7 +319,7 @@ function areaView(id) {
   </div>`;
   const top = document.createElement('button'); top.className = 'totop'; top.textContent = '↑ Sections'; app.firstElementChild.appendChild(top);
   top.onclick = () => $('#jump').scrollIntoView({behavior: 'smooth', block: 'center'});
-  const onScroll = () => { if (!top.isConnected) return removeEventListener('scroll', onScroll); top.classList.toggle('show', scrollY > 500); }; addEventListener('scroll', onScroll, {passive: true});
+  const onScroll = () => { if (!top.isConnected) return removeEventListener('scroll', onScroll); top.classList.toggle('vis', scrollY > 500); }; addEventListener('scroll', onScroll, {passive: true});
   $('#af').oninput = e => { const w = norm(e.target.value).split(/\s+/).filter(Boolean), hit = el => w.every(x => norm(el.textContent).includes(x));
     app.querySelectorAll('.sec').forEach(sec => { let any = !w.length;
       sec.querySelectorAll('.ph, .guide li, .guide p, .li').forEach(el => { const ok = !w.length || hit(el); el.style.display = ok ? '' : 'none'; if (ok && w.length) any = true; });
@@ -428,7 +428,7 @@ function stampFx(p) {
 app.addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) openPlace(r.dataset.id); });
 /* show mode: one phrase full screen, light page and dark text so it reads from across a counter; tap anywhere to close */
 function showBig(jp, ro, en) {
-  const o = document.createElement('div'); o.className = 'show'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', en || jp);
+  const o = document.createElement('div'); o.className = 'bigsay'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', en || jp);
   o.innerHTML = `<div class="sj">${esc(jp)}</div>${ro ? `<div class="sr">${esc(ro)}</div>` : ''}${en ? `<div class="se">${esc(en)}</div>` : ''}<div class="sx">Tap anywhere to close</div>`;
   const len = [...jp.replace(/\s/g, '')].length || 1, area = innerWidth * innerHeight * .42;
   o.querySelector('.sj').style.fontSize = Math.round(Math.max(34, Math.min(150, Math.sqrt(area / len) * .92))) + 'px';   // biggest size that still fits

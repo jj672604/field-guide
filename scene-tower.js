@@ -46,8 +46,8 @@ function city(r, k0, k1) {
   const facades = [tone('#8c94a8', '#9a8494', '#1e2236'), tone('#c8bca6', '#d0a888', '#2e2830'), tone('#a87a68', '#b87a62', '#33242a'), tone('#6e8296', '#7a7290', '#18222e'),
     tone('#dcd8d0', '#e8c8b0', '#2c2c36'), tone('#8a9a8c', '#9a9078', '#1e2a26'), tone('#a49c94', '#b09888', '#2a2628'), tone('#5c6676', '#6a6078', '#161c28')];
   const roofs = [tone('#c4c8d0', '#d8b8a8', '#2c2e48'), tone('#9aa0aa', '#b0948e', '#24263e'), tone('#8a6a5a', '#a07058', '#2a2026'), tone('#6a7a7a', '#7a7070', '#1c2428')];
-  const LITE = ['#ffd890', '#ffd890', '#ffd890', '#ffe8b8', '#e4ecff', '#e4ecff', '#ffb868', '#dff7ea', '#ff9ab8', '#9ad8ff'];
-  const SIGN = ['#ff5a6a', '#4ad8ff', '#ffd24a', '#7aff9a', '#ff8a3a', '#d08aff'];
+  const LITE = ['#ffd890', '#ffd890', '#ffdfa0', '#ffe8b8', '#fff2d8', '#e8eeff', '#e4ecff', '#ffc878'];
+  const SIGN = ['#f4f0e8', '#f4f0e8', '#ffe6a8', '#f4f0e8', '#ff6a5a', '#6ab0f0'];
   const park = tone('#55684a', '#686444', '#14221c'), parkD = tone('#41543c', '#565438', '#0e1a16');
   const haze = C.LT.sky[6], fade = (c, f) => mixHex(c, haze, Math.pow(1 - f, 2) * (.66 - .42 * C.LT.dark));
   for (let k = k0; k <= k1; k++) { const y = rowY(k), f = Math.min(1, (y - HZ) / 100);
@@ -62,8 +62,8 @@ function city(r, k0, k1) {
       const glassC = fade(mixHex(fc, C.LT.sky[2], .35), f), ww = w - w * .2 - 1;
       for (let yy = top + 1; yy < y - .5; yy += step) { if (C.LT.dark < .6 && ww > 0) R(x + .5, yy, ww, .5, glassC);                 // window bands, one per floor
         if (C.LT.dark > .3) for (let xx = x + .5; xx < x + w - w * .2 - .5; xx += 1) if (r() < litP() * .7) { R(xx, yy, .5, .5, LITE[r() * LITE.length | 0]); if (r() < .015) twink.push([xx, yy]); } }
-      if (h > 6 && f > .22 && r() < .14) { const sc = SIGN[r() * SIGN.length | 0], sw = Math.min(w - 1, 2 + r() * 4);          // rooftop signs, lit after dark
-        R(x + .5, top - rd - 1.5, sw, 1.5, C.LT.dark > .35 ? sc : fade(K(mixHex(sc, '#8a8a90', .55)), f)); }
+      if (h > 6 && f > .22 && r() < .06) { const sc = SIGN[r() * SIGN.length | 0], sw = Math.min(w - 1, 2 + r() * 4);          // rooftop signs, lit after dark
+        R(x + .5, top - rd - 1.5, sw, 1.5, C.LT.dark > .35 ? mixHex(sc, '#ffd8a0', .15) : fade(K(mixHex(sc, '#8a8a90', .55)), f)); }
       if (h > 14 && r() < .5) beacons.push([x + w / 2, top - rd - .5, r() < .7 ? 0 : 1]);                               // red aviation lights on the taller roofs
       if (h > 10 && r() < .06) plumes.push([x + w * .3, top - rd, r() * 9]);                                            // rooftop steam
       x += w + (r() < .25 ? 1 : 0); } }
@@ -230,7 +230,11 @@ function build(lt) {
   const [mc, mx] = mk(), [fc, fx] = mk(), [vc, vx] = mk(), [rc, rx] = mk(), r = rng32(71);
   C.g = mx; mountains(lt);
   C.g = fx; city(r, 1, 13); expressway();                                       // far city and the expressway deck
-  C.g = vx; city(r, 14, 17); landmarks(r); tokyoTower(lt); city(r, 18, 24); zojoji();   // nearer rows hide the tower's foot
+  C.g = vx; city(r, 14, 17); landmarks(r); tokyoTower(lt); city(r, 18, 24); zojoji();
+  if (lt.dark > .35) roads.forEach(([x0, sl]) => { for (let y = HZ + 6; y < WY1; y += 1.5 + (y - HZ) * .05) { const f = (y - HZ) / 100, x = x0 + (y - HZ) * sl;   // street lamps on both kerbs
+    for (const side of [-1, 1]) { const lx = x + side * (1.2 + 2.6 * f); vx.globalAlpha = .25; R(lx - .5, y - .5, 1.5, 1.5, '#ffbe78'); vx.globalAlpha = 1; R(lx, y, .5, .5, '#ffd9a0'); } } });
+  if (lt.dark > .3) { const sg = sky.getContext('2d'), gr = sg.createLinearGradient(0, HZ - 34, 0, HZ + 4);                    // city glow on the haze
+    gr.addColorStop(0, 'rgba(255,170,120,0)'); gr.addColorStop(1, `rgba(255,170,120,${.22 * lt.dark})`); sg.fillStyle = gr; sg.fillRect(0, HZ - 34, W, 38); }   // nearer rows hide the tower's foot
   C.g = rx; const lamp = room(lt); roomTexture();
   if (lamp) { lampGlow(458, 166, 62, .32 * lt.dark); lampGlow(460, 60, 22, .25 * lt.dark); }   // floor lantern, picture light
   return {sky, clouds, far: mc, mid: fc, view: vc, room: rc, twink, roads, beacons, cranes, plumes};
@@ -253,18 +257,21 @@ function frame(t, S) {
   for (let lane = 0; lane < 2; lane++) for (let k = 0; k < 26; k++) {                                                    // expressway traffic, both ways
     const p = ((t * (lane ? .000045 : .00004) + k / 26 + lane * .013) % 1), x = lane ? WX1 + 4 - p * (WX1 - WX0 + 8) : WX0 - 4 + p * (WX1 - WX0 + 8), y = XY(x) + (lane ? .5 : 0);
     if (hash(k, lane) < .25) continue;
-    if (d > .4) R(x, y, 1, .5, lane ? '#ff5040' : '#fff2c8'); else R(x, y, 1, .5, K(CAR_DAY[(k * 3 + lane) % CAR_DAY.length])); }
+    if (d > .4) { const c = lane ? '#ff5040' : '#fff2c8'; main.globalAlpha = .2; R(x - .5, y - .5, 2, 1.5, c); main.globalAlpha = 1; R(x, y, 1, .5, c); } else R(x, y, 1, .5, K(CAR_DAY[(k * 3 + lane) % CAR_DAY.length])); }
   main.drawImage(S.view, 0, 0);
-  S.twink.forEach(([x, y], i) => { if (((t / 800 + i) | 0) % 5 === 0) R(x, y, .5, .5, d > .3 ? '#2a3050' : '#6a7a90'); });
-  S.roads.forEach(([x0, s], i) => { for (let k = 0; k < 18; k++) { const p = ((t * 0.00012 * (1 + i * .2) + k / 18) % 1), y = HZ + 5 + p * p * 92, x = x0 + (y - HZ) * s;   // headlights in, tail lights out
-    if (d > .3) { R(x - .5, y, .5, .5, '#fff4c8'); R(x + .5, y, .5, .5, '#ff4a3a'); } else R(x, y, .5, .5, K(CAR_DAY[k % CAR_DAY.length])); } });
+  S.twink.forEach(([x, y], i) => { if (Math.sin(t / (18000 + (i % 7) * 6000) + i * 2.3) > .8) R(x, y, .5, .5, d > .3 ? '#2a3050' : '#6a7a90'); });
+  S.roads.forEach(([x0, s], i) => { for (let k = 0; k < 16; k++) { const toward = k % 2 === 0, sp = .00007 + hash(k, i) * .00006;   // headlights come toward you, tail lights go away
+    const p0 = (t * sp + hash(i, k)) % 1, p = toward ? p0 : 1 - p0, y = HZ + 5 + p * p * 92, f = (y - HZ) / 100, x = x0 + (y - HZ) * s + (toward ? 1 : -1) * (.4 + 1.2 * f);
+    if (d > .3) { const c = toward ? '#fff1cc' : '#ff4a3a'; main.globalAlpha = .22; R(x - .5, y - .5, 1.5, 1.5, c); main.globalAlpha = 1; R(x, y, .5, .5, c); }
+    else R(x, y, .5 + f * .5, .5, K(CAR_DAY[(k + i) % CAR_DAY.length])); } });
   S.plumes.forEach(([x, y, ph]) => { for (let k = 0; k < 6; k++) { const q = ((t / 2600 + ph + k / 6) % 1); main.globalAlpha = .35 * (1 - q);
     R(x + q * 7 + Math.sin(q * 6 + ph) * 1.5, y - q * 12, 1 + q * 2.5, 1 + q * 1.5, d > .5 ? '#5a5e7a' : '#f2f2f6'); } main.globalAlpha = 1; });
   S.cranes.forEach(([x, top], i) => { const sw = Math.sin(t / 7000 + i * 2), c = K('#d8b440');                              // jibs slowly slewing
     for (let k = 0; k < 18; k++) R(x + 1 + sw * k, top - 1.5, .5, .5, c); R(x + 1 - sw * 5, top - 1.5, 1.5, 1, K('#8a8a90')); if (((t / 700) | 0) % 2) R(x + 1 + sw * 17, top - 2, .5, .5, '#ff3b3b'); });
-  const on = ((t / 1000) | 0) % 2, on2 = ((t / 1000 + .5) | 0) % 2;                                                          // Tokyo's rooftop beacons, blinking together
-  S.beacons.forEach(([x, y, ph]) => { if (ph ? on2 : on) R(x, y, .5, .5, d > .3 ? '#ff3030' : '#d83a3a'); });
-  if (on) { R(TX - .25, TTOP - 1, .5, 1, '#ff3b3b'); R(TX - 3.5, TTD - 2, .5, .5, '#ff3b3b'); R(TX + 3, TTD - 2, .5, .5, '#ff3b3b'); }
+  const pulse = ph => Math.pow(Math.max(0, Math.sin(t * Math.PI / 1100 + ph * 1.4)), 3);                                    // Tokyo's rooftop beacons: slow red pulses in two groups
+  S.beacons.forEach(([x, y, ph]) => { const a = pulse(ph); if (a < .05) return; main.globalAlpha = a * (d > .3 ? 1 : .7);
+    if (d > .3) { main.globalAlpha = a * .25; R(x - .5, y - .5, 1.5, 1.5, '#ff4a3a'); main.globalAlpha = a; } R(x, y, .5, .5, '#ff3a30'); main.globalAlpha = 1; });
+  { const a = pulse(0); if (a > .05) { main.globalAlpha = a; R(TX - .25, TTOP - 1, .5, 1, '#ff3b3b'); R(TX - 3.5, TTD - 2, .5, .5, '#ff3b3b'); R(TX + 3, TTD - 2, .5, .5, '#ff3b3b'); main.globalAlpha = 1; } }
   if (C.LT.sunUp && !night) { const gy = 50 + ((t / 40) % 220); if (gy < 168) { main.globalAlpha = .35; R(bx(259) - 11, gy, 22, 2, '#fff6e0'); main.globalAlpha = 1; } }   // sun glint sliding down the glass tower
   main.restore();
   main.drawImage(S.room, 0, 0);

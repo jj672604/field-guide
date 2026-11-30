@@ -76,6 +76,16 @@ nav a.on{color:var(--a1)}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 78px);max-width:520px;margin:0 auto;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;z-index:20;opacity:0;pointer-events:none;transform:translateY(20px);transition:transform .35s var(--ease),opacity .2s}
 .toast.show{transform:none;opacity:1}
 .empty{color:var(--mute);font-size:14px;padding:16px 2px}
+.area-link{display:flex;align-items:center;gap:12px;margin-top:12px;width:100%;text-align:left;background:var(--surface);padding:12px 14px;border-radius:14px}
+.area-link b{font:400 22px var(--pix);color:var(--a3);min-width:44px;text-align:center}.area-link .nm{flex:1}.area-link .d{font-size:18px}
+.areas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.areas .area-link{margin:0;flex-direction:column;align-items:flex-start;gap:2px}.areas .area-link .d{display:none}
+.jump{position:sticky;top:0;z-index:3;margin:10px -14px 0;padding:8px 14px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-top:10px;scroll-margin-top:62px}
+.sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font:700 17px 'Bricolage Grotesque'}
+.sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:'+';font:500 20px var(--mono);color:var(--mute)}.sec[open]>summary::after{content:'\2212'}
+.sec>.guide{padding:0 14px 12px}.sec .guide li{margin:6px 0;line-height:1.45}.sec .guide p{color:var(--mute)}
+.chk{font:500 12px 'Instrument Sans';color:var(--a3);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.grp{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -172,7 +182,7 @@ const views = {
   today() {
     const [big, small] = tripLine(), sv = P.filter(p => saved.has(p.id)).slice(0, 6);
     app.innerHTML = `<div class="view">
-      <div class="hero"><div class="hero-view" id="heroView"><canvas id="scene" width="480" height="270" role="img" aria-label="Akihabara in pixel art: Electric Town towers, neon signs, the Chuo-Sobu line on a brick viaduct and shops under the tracks, lit by the real time of day in Tokyo"></canvas><span class="swipe-hint" id="swipeHint" aria-hidden="true">Swipe to look around</span></div><div class="hero-cap" id="heroCap"></div><div class="scene-pick" id="scenePick" role="group" aria-label="Pick a scene"></div></div>
+      <div class="hero"><div class="hero-view" id="heroView"><canvas id="scene" width="480" height="270" role="img" aria-label="Akihabara in pixel art: Electric Town towers, neon signs, the Chuo-Sobu line on a brick viaduct and shops under the tracks, lit by the real time of day in Tokyo"></canvas><span class="swipe-hint" id="swipeHint" aria-hidden="true">Swipe to look around</span></div><div class="hero-cap" id="heroCap"></div><div class="scene-pick" id="scenePick" role="group" aria-label="Pick a scene"></div></div><div id="areaSlot"></div>
       <div style="display:flex;justify-content:space-between;align-items:end;margin-top:12px">
         <div><div class="k">${esc(small)}</div><h1>${esc(big)}</h1></div>
         <div class="k" style="text-align:right">${Object.keys(visited).length} 印<br>${P.length} places</div></div>
@@ -181,8 +191,10 @@ const views = {
         <button data-go="near"><b>近</b>Near me</button><button data-go="food"><b>食</b>Food</button><button data-go="shop"><b>店</b>Shops</button>
         <button data-go="sight"><b>景</b>Sights</button><button data-go="saved"><b>★</b>Saved</button><button data-go="help"><b style="color:var(--a1)">助</b>Help</button>
       </div>
+      ${Object.keys(A).length ? `<h2>Area guides</h2><div class="areas">${Object.entries(A).map(([k, a]) => `<button class="area-link tap" data-area="${k}"><b>${esc(a.jp)}</b><div class="nm">${esc(a.title)}</div></button>`).join('')}</div>` : ''}
       <h2>Saved</h2>${sv.length ? sv.map(p => item({p})).join('') : '<div class="empty">Tap ★ on any place to keep it here.</div>'}
     </div>`;
+    app.querySelectorAll('.areas [data-area]').forEach(b => b.onclick = () => openArea(b.dataset.area));
     $('#q0').addEventListener('keydown', e => { if (e.key === 'Enter') go('find', {q: e.target.value}); });
     app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
       const g = b.dataset.go;
@@ -209,10 +221,12 @@ const views = {
       views.find(findState);
     };
     if (st.near && !here && !(await locate())) { findState.near = false; toast('Location is off. Turn it on for near me.'); }
+    $('#res').onclick = e => { const b = e.target.closest('[data-area]'); if (b) openArea(b.dataset.area); };
     list();
     function list() {
       const r = findPlaces(findState), gs = findGuides(findState.q);
-      $('#res').innerHTML = `<div class="k" style="margin:6px 0">${r.length} place${r.length === 1 ? '' : 's'}${findState.near && here ? ' · nearest first, by area' : ''}</div>`
+      const qa = norm(findState.q), ak = qa.length > 2 && Object.keys(A).find(k => A[k].keys.some(w => w.includes(qa) || qa.includes(w)) || norm(A[k].title).includes(qa));
+      $('#res').innerHTML = (ak ? `<button class="area-link tap" data-area="${ak}" style="margin:6px 0 10px"><b>${esc(A[ak].jp)}</b><div class="nm">${esc(A[ak].title)} guide<div class="sub">Everything for the area on one page</div></div><span class="d">›</span></button>` : '') + `<div class="k" style="margin:6px 0">${r.length} place${r.length === 1 ? '' : 's'}${findState.near && here ? ' · nearest first, by area' : ''}</div>`
         + (r.length ? r.slice(0, 120).map(item).join('') : '<div class="empty">Nothing matches. Try fewer words.</div>')
         + (gs.length ? `<h2>From your guides</h2>` + gs.map(({g, s}) => `<div class="card guide" style="margin-bottom:8px"><div class="k">${esc(g.name)}</div><div class="nm">${esc(s.title)}</div>${guideHtml(s)}</div>`).join('') : '');
     }
@@ -250,11 +264,39 @@ const views = {
       sheet(`<div class="big">${esc(t)}</div><div class="row"><button data-close>Close</button></div>`);
     });
     app.querySelectorAll('[data-g]').forEach(r => r.onclick = () => {
-      const g = G[r.dataset.g];
+      const g = G[r.dataset.g], ak = Object.keys(A).find(k => A[k].guide === g.name); if (ak) return openArea(ak);
       sheet(`<div class="k">Guide</div><h1>${esc(g.name)}</h1>` + g.sections.map(s => `<h2>${esc(s.title)}</h2><div class="guide">${guideHtml(s)}</div>`).join('') + `<div class="row"><button data-close>Close</button></div>`);
     });
   }
 };
+/* area guide pages: checked facts in short sections, then every place in the area grouped by kind */
+const A = FG.areas || {};
+let areaJump = '';
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const wordIn = (t, k) => new RegExp('(^|[^a-z])' + k.split('.').join('[.]')).test(t);                            // whole-word start: 'uji' must not match Fujiyoshida
+const inArea = (a, p) => !a.keys.length || a.keys.some(k => wordIn(norm(p.name + ' ' + p.area), k));
+function areaView(id) {
+  const a = A[id], seen = new Map();
+  if (a.keys.length) P.filter(p => inArea(a, p)).forEach(p => { const k = norm(p.name), o = seen.get(k);       // one entry per name, keep the fuller one
+    if (!o || (p.note.length + p.fixes.length * 40) > (o.note.length + o.fixes.length * 40)) seen.set(k, p); });
+  const ps = [...seen.values()], groups = [['sight', 'See'], ['food', 'Eat'], ['shop', 'Shop'], ['stay', 'Stay'], ['transit', 'Stations and rentals']];
+  const secs = a.sections.filter(s => s.title !== 'Sources'), src = a.sections.find(s => s.title === 'Sources');
+  const row = p => item({p}).replace('</div></div><div class="d">', `</div>${p.fixes[0]?.startsWith('Checked') ? `<div class="chk">${esc(p.fixes[0].replace(/^Checked [^:]+: /, ''))}</div>` : ''}</div><div class="d">`);
+  app.innerHTML = `<div class="view">
+    <div class="k">Area guide · checked ${esc(a.checked || FG.built)}</div>
+    <h1>${esc(a.title)} <span class="jp" style="font-size:16px">${esc(a.jp)}</span></h1>
+    <div class="chips jump" id="jump">${secs.map(s => `<button data-j="${slug(s.title)}">${esc(s.title)}</button>`).join('')}${ps.length ? `<button data-j="places">Places (${ps.length})</button>` : ''}</div>
+    ${secs.map((s, i) => `<details class="sec" id="s-${slug(s.title)}" ${i < 2 ? 'open' : ''}><summary>${esc(s.title)}</summary><div class="guide">${guideHtml(s)}</div></details>`).join('')}
+    ${ps.length ? `<details class="sec" id="s-places" open><summary>Places (${ps.length})</summary><div style="padding:0 14px 8px">
+      ${groups.map(([t, l]) => { const g = ps.filter(p => p.type === t); return g.length ? `<div class="grp">${l} · ${g.length}</div>` + g.map(row).join('') : ''; }).join('')}
+    </div></details>` : ''}
+    ${src ? `<details class="sec" id="s-sources"><summary>Sources</summary><div class="guide">${guideHtml(src)}</div></details>` : ''}
+    ${ps.length ? '<p class="sub" style="margin-top:14px">Tap a place for the map, its notes, save and stamp.</p>' : ''}
+  </div>`;
+  $('#jump').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const d = $('#s-' + b.dataset.j); d.open = true; d.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+  if (areaJump) { const d = $('#s-' + areaJump); areaJump = ''; if (d) { d.open = true; requestAnimationFrame(() => d.scrollIntoView({block: 'start'})); } }
+}
+const openArea = (id, sec = '') => { areaJump = sec; go(id); };
 let findState = {q: '', type: 'all', near: false, only: ''};
 function go(v, st) { if (v === 'find') findState = {...{q: '', type: 'all', near: false, only: ''}, ...st}; if (location.hash !== '#' + v) location.hash = '#' + v; else route(); }
 
@@ -304,7 +346,10 @@ function startScene() {
   const tokyoTime = () => { try { return new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit'}).format(new Date()); } catch { return ''; } };
   let phase = '';
   const caption = () => { cap.innerHTML = `<b>${esc(def.place)} ${esc(tokyoTime())}</b> · ${esc(phase)} <span>· tap a building to explore</span>`; };
-  Scenes.mount(c, id, {onSpot: h => go('find', h.q ? {q: h.q} : {type: h.type}), onPhase: lt => { phase = lt.name; caption(); }});
+  const slot = $('#areaSlot'), ar = A[def.area];
+  slot.innerHTML = ar ? `<button class="area-link tap" id="areaBtn"><b>${esc(ar.jp)}</b><div class="nm">${esc(ar.title)} guide<div class="sub">${esc(ar.blurb || '')}</div></div><span class="d">›</span></button>` : '';
+  if (ar) $('#areaBtn').onclick = () => openArea(def.area);
+  Scenes.mount(c, id, {onSpot: h => h.area ? openArea(h.area, h.sec || '') : go('find', h.q ? {q: h.q} : {type: h.type}), onPhase: lt => { phase = lt.name; caption(); }});
   capTimer = setInterval(() => c.isConnected ? caption() : clearInterval(capTimer), 30000);
   requestAnimationFrame(() => { if (view.scrollWidth > view.clientWidth) view.scrollLeft = (view.scrollWidth - view.clientWidth) * (def.focus ?? .5); });
   view.addEventListener('scroll', () => $('#swipeHint')?.classList.add('gone'), {once: true});
@@ -312,7 +357,7 @@ function startScene() {
 /* routing */
 function route() {
   document.querySelectorAll('.sheet').forEach(s => s.remove());
-  const v = (location.hash.slice(1) || 'today'); const fn = views[v] || views.today;
+  const v = (location.hash.slice(1) || 'today'); const fn = A[v] ? () => areaView(v) : views[v] || views.today;
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   window.scrollTo(0, 0); fn();
 }

@@ -242,7 +242,7 @@ function frame(t, S) {
   if (tail) { R(232, 222, 9, 2, cat); R(230, 219, 3, 4, cat); } else R(228, 227, 13, 2, cat);
 }
 Scenes.register('tower', {
-  name: 'Tokyo Tower & Fuji', jp: '東京タワー', place: 'Tokyo', build, frame, init: () => ({}),
+  name: 'Tokyo Tower & Fuji', jp: '東京タワー', place: 'Tokyo', build, frame, init: () => ({}), area: 'tokyo',
   hot: [{x: TX - 14, y: TTOP, w: 28, h: TBASE - TTOP, name: 'Tokyo Tower', q: 'tokyo tower'}, {x: FXX - 60, y: FPK - 4, w: 54, h: 40, name: 'Mt. Fuji', q: 'fuji'},
     {x: bx(259) - 12, y: 44, w: 24, h: 120, name: 'Azabudai Hills', q: 'azabudai'}, {x: bx(242.5) - 22, y: 176, w: 44, h: 20, name: 'Zojoji', q: 'tokyo tower'}]
 });

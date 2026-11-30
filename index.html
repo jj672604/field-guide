@@ -116,6 +116,7 @@ nav a.on{color:var(--a1)}
 <script src="scene-fuji.js"></script>
 <script src="scene-tower.js"></script>
 <script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});   // first thing, so the offline save starts at once
 const P = FG.places, G = FG.guides;
 const KANJI = {food:'食', shop:'店', sight:'景', stay:'宿', transit:'駅'};
 const AREA_KANJI = [['shibuya','渋谷'],['shinjuku','新宿'],['akihabara','秋葉原'],['asakusa','浅草'],['ginza','銀座'],['harajuku','原宿'],['koenji','高円寺'],['ueno','上野'],['gion','祇園'],['arashiyama','嵐山'],['fushimi','伏見'],['kyoto','京都'],['nara','奈良'],['osaka','大阪'],['susukino','すすきの'],['sapporo','札幌'],['otaru','小樽'],['kawaguchiko','河口湖'],['fuji','富士'],['tokyo','東京']];
@@ -276,8 +277,10 @@ const views = {
       <h2>Notes</h2><textarea id="notes" placeholder="Anything else you need fast">${esc(h.notes)}</textarea>
       ${(() => { const s = A.trip?.sections.find(x => x.title === 'Your Japan apps'); return s ? `<h2>Your Japan apps</h2><div class="card guide">${guideHtml(s)}</div>` : ''; })()}
       <h2>Guides</h2>${G.map((g, gi) => `<div class="li tap" data-g="${gi}"><div class="ic">本</div><div><div class="nm">${esc(g.name)}</div><div class="sub">${g.sections.length} sections</div></div><div class="d">›</div></div>`).join('')}
-      <p class="sub" style="margin-top:18px">Data from your vault, built ${esc(FG.built)}.</p>
+      <div class="card" style="margin-top:18px"><div class="k">Offline</div><div id="offState" class="sub" style="margin-top:4px">Checking…</div></div>
+      <p class="sub" style="margin-top:10px">Data from your vault, built ${esc(FG.built)}.</p>
     </div>`;
+    showOffline($('#offState'));
     ['hotel', 'clinic', 'notes'].forEach(k => $('#' + k).oninput = e => { h[k] = e.target.value; store.set('help', h); });
     app.querySelectorAll('[data-big]').forEach(b => b.onclick = () => {
       const t = h[b.dataset.big].trim(); if (!t) return toast('Type it in first.');
@@ -466,11 +469,19 @@ function route() {
   window.scrollTo(0, 0); fn();
 }
 addEventListener('hashchange', route);
+/* offline: besides the worker's own copy, the page saves a backup of the app files (only with signal, a few seconds after opening) */
+const OFFLINE_FILES = ['./', 'index.html', 'data.js', 'scene-core.js', 'scene-fuji.js', 'scene-tower.js', 'manifest.webmanifest', 'icon-fuji-180.png', 'icon-fuji-512.png'];
+async function offlineState() { try { if (!('caches' in window)) return 'none'; for (const k of await caches.keys()) { if (k === 'fg-fonts') continue; const c = await caches.open(k); if (await c.match('data.js', {ignoreSearch: true}) && await c.match('index.html', {ignoreSearch: true})) return 'ready'; } return 'missing'; } catch { return 'none'; } }
+async function saveOffline() { try { const c = await caches.open('fg-page'); await c.addAll(OFFLINE_FILES.map(f => new Request(f, {cache: 'reload'}))); store.set('offlineSaved', new Date().toISOString().slice(0, 10)); return true; } catch { return false; } }
+setTimeout(() => { if (navigator.onLine) saveOffline().then(() => { const el = document.getElementById('offState'); if (el) showOffline(el); }); }, 2500);
+async function showOffline(el) { const st = await offlineState(), d = store.get('offlineSaved', '');
+  el.innerHTML = st === 'ready' ? `<b style="color:var(--a2)">✓ Saved for offline</b>${d ? ` · updated ${esc(d)}` : ''}` : st === 'none' ? 'Offline saving is not available in this browser.'
+    : `<b style="color:var(--a1)">Not saved for offline yet.</b> Keep the app open with signal for a few seconds. <button id="saveNow" style="margin-top:6px">Save now</button>`;
+  const b = el.querySelector('#saveNow'); if (b) b.onclick = async () => { b.textContent = 'Saving…'; await saveOffline(); showOffline(el); }; }
 addEventListener('offline', () => toast('Offline. Everything in the guide still works.'));
 addEventListener('online', () => toast('Back online.'));
 route();
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>

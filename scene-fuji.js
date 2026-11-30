@@ -48,28 +48,44 @@ function hills() {
 /* ---------- Fujiyoshida in the valley ---------- */
 const VY = 180, rowY = k => VY + 56 * Math.pow(k / 20, 1.35);
 let twink = [], lamps = [], cars = [], chimneys = [], bells = [];
+const ROAD = y => 40 + (y - VY) * 3.1;                                              // Kokudo 139, slanting toward you through town
+const XST = (x, k) => rowY(k) + Math.sin(x * .012) * 1.5;                             // a cross street along row k
 function town(r) {
-  const lt = C.LT, haze = lt.sky[5], fade = (c, f) => mixHex(c, haze, Math.pow(1 - f, 1.5) * (.6 - .35 * lt.dark));
-  const ground = K(tone('#56604a', '#665a48', '#56604a')), field = K(tone('#7a7458', '#8a6e54', '#7a7458'));
+  const lt = C.LT, haze = lt.sky[5], fade = (c, f) => mixHex(c, haze, Math.pow(1 - f, 1.6) * (.55 - .32 * lt.dark));
+  const ground = K(tone('#56604a', '#665a48', '#56604a')), field = K(tone('#7a7458', '#8a6e54', '#7a7458')), fieldL = K(tone('#86805e', '#967a5a', '#7a7458'));
   for (let y = VY - 2; y < 240; y++) { const f = clamp((y - VY) / 56); R(0, y, W, 1, fade(ground, f)); }
-  const roofs = ['#4a5a78', '#7a3e36', '#5c5c66', '#3e4a5c', '#6e6e78', '#8a5a3a', '#2e3a4e', '#3e6a6a', '#9a4a3a', '#5a7a4a'], walls = ['#e6e0d2', '#d6cebe', '#c4c0b8', '#b8b2a8', '#e8dcc4', '#d8c8a8', '#c8d0d4', '#e0ccc0'];
-  const lit = .1 + .62 * lt.dark;
-  for (let k = 0; k <= 20; k++) { const y = rowY(k), f = k / 20, sc = .5 + f * 1.6;
-    for (let x = -4 + (r() * 6 | 0); x < W; ) {
-      const w = (3 + r() * 5) * sc | 0, n = vnoise(x, k * 7, 22);
-      if (n < .3) { if (r() < .5) R(x, y - 2 * sc, w, 2 * sc, fade(field, f)); else for (let i = 0; i < w; i += 2) R(x + i, y - (2 + r() * 3) * sc, 2, (2 + r() * 3) * sc, fade(K(['#3a4a3c', '#46563e', '#34423a'][r() * 3 | 0]), f)); x += w + 1; continue; }
-      const tall = r() < .05 + .04 * (1 - f), h = (tall ? 7 + r() * 9 : 2 + r() * 2) * sc, wall = fade(K(walls[r() * walls.length | 0]), f), roof = fade(K(roofs[r() * roofs.length | 0]), f);
-      R(x, y - h, w, h, wall); R(x, y - h, 1, h, fade(K('#8a847a'), f));
-      if (tall && r() < .25 && y < 222) chimneys.push([x + w * .5, y - h - 1, r() * 9]);                             // bathhouse and factory chimneys
-      if (tall) { R(x - 1, y - h - 1, w + 2, 1 + sc * .6, roof);
-        for (let yy = y - h + 2; yy < y - 1; yy += 2 * sc | 0 || 2) for (let xx = x + 1; xx < x + w - 1; xx += 2) { const on = r() < lit; R(xx, yy, 1, 1, on ? (r() < .7 ? '#ffd890' : '#e8f0ff') : fade(K('#6a7690'), f)); if (on && r() < .08) twink.push([xx, yy]); } }
-      else { const rh = Math.max(1, 1.6 * sc | 0); R(x - 1, y - h - rh, w + 2, rh, roof); R(x - 1, y - h - rh, w + 2, 1, mixHex(roof, '#ffffff', .18));
-        if (r() < lit * .7) { R(x + 1, y - h + 1, Math.max(1, sc | 0), Math.max(1, sc | 0), ['#ffcf78', '#ffcf78', '#ffe2a8', '#e8f0ff', '#ffb060'][r() * 5 | 0]); if (r() < .06) twink.push([x + 1, y - h + 1]); } }
-      x += w + (r() < .3 ? 1 + (r() * 2 | 0) : 0); }
-    if (k % 4 === 2) lamps.push(...Array.from({length: 10}, (_, i) => [((i * 53 + k * 31) % W), y - 1])); }
-  // Kokudo 139 slanting through town, and the Fujikyu line
-  cars = []; for (let y = VY; y < 238; y++) { const f = (y - VY) / 58, x = 40 + (y - VY) * 3.1; R(x, y, 2 + f * 3, 1, fade(K('#6a6a70'), f)); if (y % 3 === 0) cars.push([x, y]); }
-  for (let x = 0; x < W; x++) { const y = 206 + x * .05 + Math.sin(x * .02) * 1.5; R(x, y, 1, 1, fade(K('#3a3a44'), .5)); }
+  const roofs = ['#4a5a78', '#7a3e36', '#5c5c66', '#3e4a5c', '#6e6e78', '#8a5a3a', '#3e6a6a', '#9a4a3a'], walls = ['#e6e0d2', '#d6cebe', '#c4c0b8', '#e8dcc4', '#d8c8a8', '#c8d0d4'];
+  const LITE = ['#ffcf78', '#ffd890', '#ffe2a8', '#ffd890', '#e8eeff', '#ffc070'], lit = .08 + .55 * lt.dark;
+  const canopy = [K('#34463a'), K('#3e523e'), K('#2e3e34')];
+  for (let k = 0; k <= 20; k++) { const y = rowY(k), f = k / 20, sc = .5 + f * 1.6, gap = Math.max(1, sc | 0);
+    for (let x = -4; x < W; ) {
+      const zone = vnoise(x, k * 7, 26), w = Math.max(2, (4 + r() * 3) * sc | 0);
+      if (Math.abs(x - ROAD(y)) < 3 + f * 4) { x += 3 + f * 4; continue; }                                      // keep the main road clear
+      if (k % 7 === 3 && Math.abs(y - XST(x, k)) < 1) { x += w; continue; }
+      if (zone < .26) {                                                                                         // fields: flat strips
+        R(x, y - 1.5 * sc, w + gap, 1.5 * sc, fade(zone < .18 ? field : fieldL, f)); x += w + gap; continue; }
+      if (zone < .36) {                                                                                         // trees: one soft canopy per block
+        const th = (2.5 + vnoise(x, k, 6) * 2.5) * sc; R(x, y - th, w + gap, th, fade(canopy[(x / 7 | 0) % 3], f)); R(x, y - th, w + gap, .5, fade(K('#5a6e4e'), f)); x += w + gap; continue; }
+      const tall = r() < .045 + .03 * (1 - f), h = (tall ? 7 + r() * 8 : 2.2 + r() * 1.4) * sc, wl = K(walls[r() * walls.length | 0]), wall = fade(wl, f), roof = fade(K(roofs[r() * roofs.length | 0]), f);
+      R(x, y - h, w, h, wall); R(x + w - Math.max(.5, w * .25), y - h, Math.max(.5, w * .25), h, fade(mixHex(wl, '#000000', .22), f));   // a shaded side, not a stripe
+      if (tall && r() < .25 && y < 222) chimneys.push([x + w * .5, y - h - 1, r() * 9]);
+      if (tall) { R(x - .5, y - h - 1, w + 1, 1 + sc * .5, roof);
+        for (let yy = y - h + 1.5; yy < y - 1; yy += 1.5 * sc) for (let xx = x + .5; xx < x + w - w * .25 - .5; xx += 1) { const on = r() < lit; if (lt.dark > .3 && on) { R(xx, yy, .5, .5, LITE[r() * LITE.length | 0]); if (r() < .05) twink.push([xx, yy]); } else if (lt.dark < .5) R(xx, yy, .5, .5, fade(K('#7a86a0'), f)); } }
+      else { const rh = Math.max(1, 1.5 * sc); R(x - .5, y - h - rh, w + 1, rh, roof); R(x - .5, y - h - rh, w + 1, .5, mixHex(roof, '#ffffff', .18));
+        if (lt.dark > .3 && r() < lit * .8) { R(x + .5, y - h + .5, Math.max(.5, sc * .6), Math.max(.5, sc * .6), LITE[r() * LITE.length | 0]); if (r() < .05) twink.push([x + .5, y - h + .5]); } }
+      x += w + gap; } }
+  // the main road and a cross street, then the Fujikyu line
+  const asphalt = c => fade(K('#6a6a70'), c);
+  for (let y = VY; y < 238; y++) { const f = (y - VY) / 58; R(ROAD(y) - 1 - f * 1.5, y, 2 + f * 3, 1, asphalt(f)); }
+  for (let x = 0; x < W; x += .5) R(x, XST(x, 10), .5, .8, asphalt(.5));
+  for (let x = 0; x < W; x++) { const y = 206 + x * .05 + Math.sin(x * .02) * 1.5; R(x, y, 1, .8, fade(K('#3a3a44'), .5)); }
+  // street lamps along both, after dark, with a soft halo
+  if (lt.dark > .35) {
+    for (let y = VY + 2; y < 236; y += 2 + (y - VY) * .06) { const f = (y - VY) / 58; for (const sd of [-1, 1]) { const lx = ROAD(y) + sd * (2 + f * 3);
+      C.g.globalAlpha = .25; R(lx - .5, y - .5, 1.5, 1.5, '#ffbe78'); C.g.globalAlpha = 1; R(lx, y, .5, .5, '#ffd9a0'); } }
+    for (let x = 4; x < W; x += 9) { C.g.globalAlpha = .25; R(x - .5, XST(x, 10) - 1.5, 1.5, 1.5, '#ffbe78'); C.g.globalAlpha = 1; R(x, XST(x, 10) - 1, .5, .5, '#ffd9a0'); }
+    const gr = C.g.createLinearGradient(0, VY - 26, 0, VY + 30);                                                // the town's light on the haze
+    gr.addColorStop(0, 'rgba(255,170,110,0)'); gr.addColorStop(.6, `rgba(255,170,110,${.16 * lt.dark})`); gr.addColorStop(1, 'rgba(255,170,110,0)'); C.g.fillStyle = gr; C.g.fillRect(0, VY - 26, W, 56); }
 }
 
 /* ---------- foreground trees ---------- */
@@ -189,7 +205,7 @@ function frame(t, S, st, step) {
   g.globalAlpha = .22 + .1 * (1 - C.LT.dark); const band = C.tone('#eef2f8', '#f4c8c0', '#3a3c64');                  // a thin cloud band drifting across Fuji's foot
   for (let k = 0; k < 3; k++) { const x = ((t * .004 + k * 210) % (W + 260)) - 200; R(x, 150 + k * 6, 190 - k * 30, 3, band); R(x + 20, 153 + k * 6, 120, 1, band); } g.globalAlpha = 1;
   const tx = (t * 0.02) % (W + 200) - 100, ty = 206 + tx * .05; R(tx, ty - 3, 22, 3, K('#e8e4dc')); R(tx, ty - 2, 22, 1, K('#2a5ab8')); if (night) R(tx + 2, ty - 3, 18, 1, '#ffe29a');   // Fujikyu train
-  if (night) { S.twink.forEach(([x, y], i) => { if (((t / 900 + i * .7) | 0) % 4 === 0) R(x, y, 1, 1, K('#4a5070')); }); S.lamps.forEach(([x, y]) => R(x, y, 1, 1, '#ffe2a0')); }
+  if (night) S.twink.forEach(([x, y], i) => { if (Math.sin(t / (18000 + (i % 7) * 6000) + i * 2.3) > .8) R(x, y, .5, .5, K('#4a5070')); });   // a light switches off now and then
   if (!night && C.LT.dark < .3) { g.globalAlpha = .1; for (let k = 0; k < 3; k++) {                               // cloud shadows sliding across the town
     const cx = ((t * .006 + k * 230) % (W + 240)) - 120; for (let j = 0; j < 7; j++) R(cx + j * 9 - 30 + Math.sin(j * 2 + k) * 6, 182 + j * 3 + k * 6, 60 - Math.abs(j - 3) * 12, 3, '#1a1e38'); } g.globalAlpha = 1; }
   { const cap = .5 + .5 * Math.sin(t / 9000); if (cap > .55) { g.globalAlpha = (cap - .55) * .9;                       // a lenticular cap cloud forming over the summit now and then
@@ -198,11 +214,13 @@ function frame(t, S, st, step) {
     R(x + q * 10 + Math.sin(q * 5 + ph) * 1.5, y - q * 16, .8 + q * 3, .8 + q * 2, night ? '#5a5e80' : '#f0f0f4'); } g.globalAlpha = 1; });
   const t2 = W + 100 - ((t * 0.017) % (W + 200)), y2 = 206 + t2 * .05;                                               // the other Fujikyu train, heading back
   R(t2, y2 - 3, 20, 3, K('#d8d0c8')); R(t2, y2 - 1.5, 20, .5, K('#c8302a')); if (night) R(t2 + 2, y2 - 2.5, 16, .5, '#ffe29a');
-  for (let i = 0; i < 12; i++) { const c = S.cars[((t / 45 | 0) + i * 7) % S.cars.length]; if (c) R(c[0] + (i % 2), c[1], 1, .5, night ? (i % 2 ? '#ff5040' : '#fff0c0') : K(['#e8e8ec', '#3a3a44', '#b83a30', '#c8c8d0'][i % 4])); }
+  for (let k = 0; k < 14; k++) { const toward = k % 2 === 0, sp = .00005 + C.hash(k, 9) * .00005, p0 = (t * sp + C.hash(9, k)) % 1, p = toward ? p0 : 1 - p0;
+    const y = VY + 1 + p * 56, f = p, x = ROAD(y) + (toward ? .6 : -.6) * (1 + f * 1.5);
+    if (C.LT.dark > .35) { const c = toward ? '#fff1cc' : '#ff4a3a'; g.globalAlpha = .22; R(x - .5, y - .5, 1.5, 1.5, c); g.globalAlpha = 1; R(x, y, .5, .5, c); }
+    else R(x, y, .5 + f * .6, .5, K(['#e8e8ec', '#3a3a44', '#b83a30', '#c8c8d0'][k % 4])); }
   if (C.LT.dark > .6) for (let i = 0; i < 14; i++) { const x = C.hash(i, 3) * W, y = C.hash(i, 5) * 60; if (((t / 600 + i * 1.7) | 0) % 5 === 0) R(x, y, .5, .5, '#ffffff'); }   // a few stars twinkling
   if (C.LT.dark < .85) for (let i = 0; i < 2; i++) { const a = t / (5200 + i * 900) + i * 3, kx = 110 + i * 70 + Math.cos(a) * (34 - i * 8), ky = 104 + i * 14 + Math.sin(a) * 9;   // black kites circling over the valley
     const flap = Math.sin(t / 700 + i) > .85 ? -1 : 0, col = K('#2c2228'); R(kx - 3, ky + flap, 3, .5, col); R(kx, ky, 3, .5, col); R(kx - .5, ky - .5, 1, 1, col); R(kx - .5, ky + .5, 1, .5, col); }
-  for (let i = 0; i < 4; i++) { const c = S.cars[((t / 60 | 0) + i * 9) % S.cars.length]; if (c) R(c[0], c[1], 1, 1, night ? '#fff0c0' : K('#c8c8d0')); }
   g.drawImage(S.front, 0, 0);
   S.bells.forEach(([x, y], i) => { const sw = Math.round(Math.sin(t / 380 + i * 1.3) * 1.5) / 2; R(x + sw, y, .5, 2, K('#d0aa50')); R(x + sw * 1.6 - .5, y + 2, 1.5, 1, K('#d0aa50')); });
   const sw = S.season;

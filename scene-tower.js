@@ -152,45 +152,42 @@ function room(lt) {
       for (let y = WY1 + 4; y < H; y++) { const t2 = (y - WY1) / (H - WY1); for (let x = x0 + sk * t2 | 0; x < x1 + sk * t2; x++) if (dith(x, y, .45 * (1 - t2 * .6))) R(x, y, 1, 1, beam); } } }
   // wool rug
   R(70, 228, 300, 34, C.tone('#cabca6', '#bca088', '#38302e')); R(74, 231, 292, 28, C.tone('#d6cab6', '#c8ae96', '#3e3632'));
-  // low oak credenza: record player, ceramics, a camellia branch
-  R(150, 196, 90, 16, K('#7a5a3e')); R(150, 196, 90, 2, K('#9a7a5a')); R(152, 210, 4, 4, K('#3a2a20')); R(234, 210, 4, 4, K('#3a2a20'));
-  R(160, 190, 30, 6, K('#2a2624')); R(162, 191, 26, 4, K('#4a4642'));
-  R(205, 186, 8, 10, K('#c8b8a0')); R(216, 189, 10, 7, K('#6a7a6a')); R(213, 176, 1, 12, K('#4a3a2e')); for (const [x, y] of [[210, 177], [214, 174], [212, 181], [216, 179]]) R(x, y, 2, 2, K('#d84a4a'));
-  // a paper floor lantern, right
-  R(404, 128, 22, 52, lampOn ? '#ffe6b8' : K('#efe6d6')); for (let y = 132; y < 180; y += 5) R(404, y, 22, 1, lampOn ? '#f0c890' : K('#d6ccbc'));
-  R(406, 128, 18, 2, K('#c8b8a0')); R(413, 180, 4, 22, K('#3a2e26')); R(406, 200, 18, 3, K('#3a2e26'));
-  // linen lounge chair with a throw
+  // everything sits below the sill or on the walls, so the glass stays clear (sill at y 204)
+  // a low kiri-wood chest under the window: record player lying flat, one small ceramic
+  R(150, 205, 90, 10, K('#7a5a3e')); R(150, 205, 90, 1.5, K('#9a7a5a')); for (const x of [180, 210]) R(x, 206.5, .5, 8, K('#5a4030')); R(152, 215, 4, 3, K('#3a2a20')); R(234, 215, 4, 3, K('#3a2a20'));
+  R(160, 202.5, 26, 2.5, K('#2a2624')); R(162, 202, 22, .5, K('#4a4642'));
+  R(214, 201, 7, 4, K('#c8b8a0')); R(215, 200.5, 5, .5, K('#e0d4c0'));
+  // records leaning against the chest
+  [['#e8a03a', 0], ['#2a2a30', 3], ['#5a8ab8', 6], ['#e8e0d0', 9]].forEach(([c, dx]) => { R(241 + dx, 205 + dx * .2, 9, 11, K(c)); R(241 + dx, 205 + dx * .2, .5, 11, K('#1e1a18')); });
+  // linen lounge chair with a knit throw, set back from the glass
   const linen = C.tone('#a89a86', '#a08a76', '#3a3434'), linenD = mixHex(linen, '#000000', .25);
-  R(330, 214, 64, 26, linen); R(330, 200, 64, 16, linenD); R(326, 206, 8, 34, linenD); R(390, 206, 8, 34, linenD); R(340, 212, 30, 22, C.tone('#7a5a4a', '#7a5444', '#2e2226'));
-  // framed sumi-e print on the right wall, lit by a small brass picture light
+  R(330, 220, 64, 24, linen); R(330, 207, 64, 15, linenD); R(326, 212, 8, 32, linenD); R(390, 212, 8, 32, linenD); R(340, 218, 30, 20, C.tone('#7a5a4a', '#7a5444', '#2e2226'));
+  for (let i = 0; i < 6; i++) R(388, 210 + i * 3, 12, 3, i % 2 ? C.tone('#c8b8a0', '#c0a48a', '#3e3634') : C.tone('#e4d8c4', '#dcc4a8', '#4a423e'));
+  // framed sumi-e Fuji on the right wall, lit by a small brass picture light
   R(446, 52, 28, 40, K('#2a2420')); R(448, 54, 24, 36, C.tone('#efe8da', '#ecd8c0', '#4a423e')); R(450, 56, 20, 32, C.tone('#e6dfd0', '#e4ceb4', '#433b38'));
-  for (let i = 0; i < 9; i++) R(451 + i * 2, 80 - Math.abs(i - 4) * 3.2, 2, 4 + Math.abs(i - 4) * 3.2, K('#3a3634'));                     // ink Fuji
+  for (let i = 0; i < 9; i++) R(451 + i * 2, 80 - Math.abs(i - 4) * 3.2, 2, 4 + Math.abs(i - 4) * 3.2, K('#3a3634'));
   R(452, 61, 3, 3, K('#c83a2a')); R(454, 48, 12, 2, K('#b08a40')); R(459, 46, 2, 3, K('#b08a40'));                                         // hanko seal, picture light
-  // guitar on a stand against the right wall
-  const gw = K('#9a5a2a'), gwD = K('#6a3a1a'); R(449, 194, 18, 14, gw); R(451, 186, 14, 10, gw); R(452, 196, 12, 10, gwD); R(456, 197, 4, 4, K('#1e1612'));
-  R(457, 140, 2, 47, K('#3a2a1e')); R(455, 136, 6, 6, K('#2a2018')); for (let y = 144; y < 186; y += 5) R(457, y, 2, .5, K('#c8b890'));
-  R(448, 208, 20, 2, K('#2a2420')); R(450, 210, 2, 8, K('#2a2420')); R(464, 210, 2, 8, K('#2a2420'));
-  // a big monstera in a ceramic pot by the left glass
+  // a washi floor lantern (Akari style) on the right wall, below the print
+  R(447, 140, 22, 52, lampOn ? '#ffe6b8' : K('#efe6d6')); for (let y = 144; y < 192; y += 5) R(447, y, 22, 1, lampOn ? '#f0c890' : K('#d6ccbc'));
+  R(449, 140, 18, 2, K('#c8b8a0')); R(456, 192, 4, 20, K('#3a2e26')); R(449, 210, 18, 3, K('#3a2e26'));
+  // a monstera in a ceramic pot in the left corner, clear of the glass
   const lf = K('#2e5a3a'), lfL = K('#4a7a4a'), lfD = K('#1e3e2a');
-  R(50, 200, 20, 18, K('#d8d0c4')); R(50, 200, 20, 2, K('#efe8dc')); R(50, 214, 20, 4, K('#b8b0a4'));
-  for (const [cx, cy, r2, ang] of [[46, 150, 13, -.6], [70, 140, 14, .5], [56, 170, 12, -.2], [80, 168, 11, .9], [40, 180, 10, -1], [64, 120, 11, .1]]) {
-    line(60, 200, cx, cy + r2 * .6, lfD, 1);
+  R(12, 202, 20, 16, K('#d8d0c4')); R(12, 202, 20, 2, K('#efe8dc')); R(12, 214, 20, 4, K('#b8b0a4'));
+  for (const [cx, cy, r2, ang] of [[12, 168, 11, -.6], [30, 160, 11, .5], [20, 184, 10, -.2], [34, 182, 8, .9], [6, 190, 8, -1]]) {
+    line(22, 202, cx, cy + r2 * .6, lfD, 1);
     for (let yy = -r2; yy <= r2; yy += .5) for (let xx = -r2 * 1.2; xx <= r2 * 1.2; xx += .5) { const u = xx * Math.cos(ang) + yy * Math.sin(ang), v = -xx * Math.sin(ang) + yy * Math.cos(ang);
-      if ((u / (r2 * 1.15)) ** 2 + (v / r2) ** 2 > 1) continue; if (Math.abs(Math.sin(Math.atan2(v, u) * 4)) > .92 && Math.hypot(u, v) > r2 * .45) continue;   // the split leaf edges
+      if (cx + xx > WX0 - 3) continue;                                                                                            // never over the glass
+      if ((u / (r2 * 1.15)) ** 2 + (v / r2) ** 2 > 1) continue; if (Math.abs(Math.sin(Math.atan2(v, u) * 4)) > .92 && Math.hypot(u, v) > r2 * .45) continue;   // split leaf edges
       R(cx + xx, cy + yy, .5, .5, v < -r2 * .3 ? lfL : Math.abs(u) < .6 ? lfD : lf); } }
-  // art books stacked on the floor, records leaning on the credenza
-  [['#c8302a', 26], ['#e8e0d0', 24], ['#2a4a6a', 27], ['#d8a83a', 22]].forEach(([c, w], i) => { R(86 + (i % 2) * 2, 216 - i * 3, w, 3, K(c)); R(86 + (i % 2) * 2, 216 - i * 3, w, .5, K(mixHex(c, '#ffffff', .3))); });
-  [['#e8a03a', 0], ['#2a2a30', 3], ['#5a8ab8', 6], ['#e8e0d0', 9]].forEach(([c, dx]) => { R(241 + dx, 198 - dx * .2, 9, 12, K(c)); R(241 + dx, 198 - dx * .2, .5, 12, K('#1e1a18')); });
-  // a round marble side table by the chair: wine glass and a candle (the flame moves, see frame)
-  R(300, 206, 24, 3, K('#e8e4dc')); R(300, 206, 24, 1, K('#f6f4ee')); for (let i = 0; i < 6; i++) R(303 + i * 3.5, 207, 1.5, .5, K('#c8c4bc')); R(310, 209, 3, 14, K('#b08a40')); R(304, 222, 15, 2, K('#b08a40'));
-  R(304, 198, 3, 2, K('#6a2a3a')); R(305, 200, 1, 5, K('#d8e0e8')); R(303.5, 205, 4, .5, K('#d8e0e8'));                                          // red wine
-  R(314, 200, 4, 6, K('#efe6d6')); R(315.5, 199, 1, 1, K('#2a2420'));
-  // a knit throw over the chair arm, slippers by the rug
-  for (let i = 0; i < 6; i++) R(388, 204 + i * 3, 12, 3, i % 2 ? C.tone('#c8b8a0', '#c0a48a', '#3e3634') : C.tone('#e4d8c4', '#dcc4a8', '#4a423e'));
+  // art books stacked on the floor
+  [['#c8302a', 26], ['#e8e0d0', 24], ['#2a4a6a', 27], ['#d8a83a', 22]].forEach(([c, w], i) => { R(86 + (i % 2) * 2, 218 - i * 3, w, 3, K(c)); R(86 + (i % 2) * 2, 218 - i * 3, w, .5, K(mixHex(c, '#ffffff', .3))); });
+  // a round side table by the chair: a sake set (tokkuri and two ochoko) and a stick of incense (its smoke drifts, see frame)
+  R(300, 212, 24, 3, K('#e8e4dc')); R(300, 212, 24, 1, K('#f6f4ee')); R(310, 215, 3, 12, K('#5a4030')); R(304, 226, 15, 2, K('#5a4030'));
+  R(303, 206, 5, 6, K('#ece6d8')); R(304, 204.5, 3, 1.5, K('#ece6d8')); R(304.5, 207, 2, .5, K('#3a5a8a'));                                    // tokkuri with a blue band
+  R(310, 209.5, 3, 2.5, K('#ece6d8')); R(314, 209.5, 3, 2.5, K('#ece6d8'));
+  R(318, 210.5, 4, 1.5, K('#6a5a50')); R(319.5, 205, .5, 5.5, K('#8a5a3a'));                                                                    // incense holder and stick
+  // slippers by the rug (indoor slippers, shoes stay at the genkan)
   R(66, 256, 9, 4, K('#6a5a50')); R(77, 257, 9, 4, K('#6a5a50')); R(66, 256, 9, 1, K('#8a7a70')); R(77, 257, 9, 1, K('#8a7a70'));
-  // a washi pendant over the seating, on a long cord from the ceiling
-  R(126.5, WY0, 1, 40, lampOn ? '#6a5040' : K('#2a2420')); R(118, 58, 19, 11, lampOn ? '#ffe2b0' : K('#efe6d6')); R(116, 61, 23, 6, lampOn ? '#ffeac0' : K('#f4ece0'));
-  for (let x = 118; x < 138; x += 3) R(x, 58, .5, 11, lampOn ? '#f0c890' : K('#d8ccbc')); R(122, 69, 11, 1, K('#2a2420'));
   // an open book and reading glasses on the kotatsu
   R(118, 215, 14, 6, K('#f2ece0')); R(124.5, 215, 1, 6, K('#c8c0b0')); for (let y = 216; y < 220; y += 1.5) { R(119, y, 5, .5, K('#a8a090')); R(126, y, 5, .5, K('#a8a090')); }
   R(134, 218, 3, 2, K('#2a2420')); R(138, 218, 3, 2, K('#2a2420')); R(137, 218.5, 1, .5, K('#2a2420'));
@@ -217,12 +214,12 @@ function roomTexture() {
     return f(r, g, b, n(x * .25 + plank * 37, y * 3, 1.5) * .18 + (hash(Math.floor(x / 9) + plank * 7, plank) < .03 ? -.12 : 0)); });   // floor planks, grain and the odd knot
   for (const [x0, x1] of [[0, WX0 - 2], [WX1 + 2, W]]) C.texture(x0, WY0, x1 - x0, WY1 - WY0, (x, y, r, g, b) => f(r, g, b, n(x * 4, y * 4, 1) * .05));   // plaster
   C.texture(6, 42, 28, 158, (x, y, r, g, b) => r + g + b > 300 ? f(r, g, b, n(x * 6, y * .8, 1) * .07) : null);         // shoji paper fibre
-  C.texture(404, 128, 22, 52, (x, y, r, g, b) => r + g + b > 300 ? f(r, g, b, n(x * 5, y * .7, 1) * .08) : null);       // lantern washi
+  C.texture(447, 140, 22, 52, (x, y, r, g, b) => r + g + b > 300 ? f(r, g, b, n(x * 5, y * .7, 1) * .08) : null);       // lantern washi
   C.texture(70, 228, 300, 34, (x, y, r, g, b) => f(r, g, b, (((x * 2) ^ (y * 2)) & 1 ? .035 : -.035) + n(x, y, 4) * .08));   // wool rug weave
   C.texture(120, 230, 160, 32, (x, y, r, g, b) => f(r, g, b, ((x * 2 + y * 2) & 1 ? .05 : -.04)));                          // quilt cotton
   C.texture(112, 222, 176, 10, (x, y, r, g, b) => f(r, g, b, n(x * .3, y * 4, 1.5) * .16));                                   // kotatsu top
-  C.texture(150, 196, 90, 16, (x, y, r, g, b) => f(r, g, b, n(x * .3, y * 4, 1.5) * .16));                                    // credenza
-  C.texture(326, 200, 72, 40, (x, y, r, g, b) => f(r, g, b, (((x * 2) & 1) ? .04 : -.03) + n(x * 2, y * 2, 2) * .06));        // linen chair
+  C.texture(150, 205, 90, 10, (x, y, r, g, b) => f(r, g, b, n(x * .3, y * 4, 1.5) * .16));                                    // credenza
+  C.texture(326, 207, 72, 40, (x, y, r, g, b) => f(r, g, b, (((x * 2) & 1) ? .04 : -.03) + n(x * 2, y * 2, 2) * .06));        // linen chair
 }
 
 function build(lt) {
@@ -235,7 +232,7 @@ function build(lt) {
   C.g = fx; city(r, 1, 13); expressway();                                       // far city and the expressway deck
   C.g = vx; city(r, 14, 17); landmarks(r); tokyoTower(lt); city(r, 18, 24); zojoji();   // nearer rows hide the tower's foot
   C.g = rx; const lamp = room(lt); roomTexture();
-  if (lamp) { lampGlow(415, 154, 70, .32 * lt.dark); lampGlow(127, 66, 46, .3 * lt.dark); lampGlow(460, 60, 22, .25 * lt.dark); }   // floor lantern, pendant, picture light
+  if (lamp) { lampGlow(458, 166, 62, .32 * lt.dark); lampGlow(460, 60, 22, .25 * lt.dark); }   // floor lantern, picture light
   return {sky, clouds, far: mc, mid: fc, view: vc, room: rc, twink, roads, beacons, cranes, plumes};
 }
 
@@ -269,10 +266,9 @@ function frame(t, S) {
   S.beacons.forEach(([x, y, ph]) => { if (ph ? on2 : on) R(x, y, .5, .5, d > .3 ? '#ff3030' : '#d83a3a'); });
   if (on) { R(TX - .25, TTOP - 1, .5, 1, '#ff3b3b'); R(TX - 3.5, TTD - 2, .5, .5, '#ff3b3b'); R(TX + 3, TTD - 2, .5, .5, '#ff3b3b'); }
   if (C.LT.sunUp && !night) { const gy = 50 + ((t / 40) % 220); if (gy < 168) { main.globalAlpha = .35; R(bx(259) - 11, gy, 22, 2, '#fff6e0'); main.globalAlpha = 1; } }   // sun glint sliding down the glass tower
-  if (night) { main.globalAlpha = .08; R(398, 120, 34, 70, '#ffd8a0'); main.globalAlpha = 1; }                                 // the lantern reflected in the glass
   main.restore();
   main.drawImage(S.room, 0, 0);
-  if (C.LT.dark > .3) { const fl = Math.sin(t / 90) * .5 + Math.sin(t / 37) * .3; R(315.5 + fl * .5, 196.5, 1, 2, '#ffd27a'); R(315.8, 197.5, .5, 1, '#fff6d0'); C.g.globalAlpha = .18; R(311, 193, 9, 8, '#ffcf80'); C.g.globalAlpha = 1; }   // candle flame
+  for (let k = 0; k < 6; k++) { const q = (t / 2400 + k / 6) % 1; C.g.globalAlpha = .35 * (1 - q); R(319.5 + Math.sin(q * 7 + t / 900) * 1.5 * q, 204.5 - q * 13, .5, 1, '#e8e4ee'); } C.g.globalAlpha = 1;   // incense smoke
   const a = t / 300; R(172 + Math.cos(a) * 3, 192 + Math.sin(a), .5, .5, '#d8c8a0');                                       // record spinning
   for (let i = 0; i < 5; i++) { const k = ((t / 90) + i * 6) % 26; R(208 + Math.sin(t / 300 + i) * 2, 204 - k, .5, .5, 'rgba(255,255,255,' + (.55 - k / 50) + ')'); }   // steam from the teapot
   // the cat asleep on the kotatsu: breathing, the odd tail flick

@@ -90,11 +90,8 @@ nav a.on{color:var(--a1)}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="data.js"></script>
 <script src="scene-core.js"></script>
-<script src="scene-akiba.js"></script>
 <script src="scene-fuji.js"></script>
-<script src="scene-shibuya.js"></script>
-<script src="scene-shinjuku.js"></script>
-<script src="scene-azabudai.js"></script>
+<script src="scene-tower.js"></script>
 <script>
 const P = FG.places, G = FG.guides;
 const KANJI = {food:'食', shop:'店', sight:'景', stay:'宿', transit:'駅'};
@@ -299,7 +296,7 @@ function startScene() {
   clearInterval(capTimer);
   const c = $('#scene'); if (!c || !window.Scenes) return;
   const view = $('#heroView'), cap = $('#heroCap'), picker = $('#scenePick');
-  const ids = Object.keys(Scenes.list); let id = store.get('scene', 'akiba'); if (!ids.includes(id)) id = ids[0];
+  const ids = Object.keys(Scenes.list); let id = store.get('scene', 'tower'); if (!ids.includes(id)) id = ids[0];
   picker.innerHTML = ids.map(k => `<button data-s="${k}" class="${k === id ? 'on' : ''}">${esc(Scenes.list[k].jp)} ${esc(Scenes.list[k].name)}</button>`).join('');
   picker.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; store.set('scene', b.dataset.s); startScene(); };
   const def = Scenes.list[id];
@@ -309,7 +306,7 @@ function startScene() {
   const caption = () => { cap.innerHTML = `<b>${esc(def.place)} ${esc(tokyoTime())}</b> · ${esc(phase)} <span>· tap a building to explore</span>`; };
   Scenes.mount(c, id, {onSpot: h => go('find', h.q ? {q: h.q} : {type: h.type}), onPhase: lt => { phase = lt.name; caption(); }});
   capTimer = setInterval(() => c.isConnected ? caption() : clearInterval(capTimer), 30000);
-  requestAnimationFrame(() => { if (view.scrollWidth > view.clientWidth) view.scrollLeft = (view.scrollWidth - view.clientWidth) * .5; });
+  requestAnimationFrame(() => { if (view.scrollWidth > view.clientWidth) view.scrollLeft = (view.scrollWidth - view.clientWidth) * (def.focus ?? .5); });
   view.addEventListener('scroll', () => $('#swipeHint')?.classList.add('gone'), {once: true});
 }
 /* routing */

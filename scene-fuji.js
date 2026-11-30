@@ -1,153 +1,196 @@
-/* Chureito Pagoda (Arakurayama Sengen Park, Fujiyoshida): the five-story pagoda, built 1963 as a peace memorial,
-   seen from the observation deck above ~398 steps, with Fujiyoshida in the valley and Mt. Fuji behind. Engine: scene-core.js */
+/* Chureito Pagoda (Arakurayama Sengen Park, Fujiyoshida), the classic view from the observation deck above the ~398 steps:
+   the vermilion five-story pagoda (built 1963 as a peace memorial) big on the right, Mt. Fuji about 17 km away to the SSW,
+   Fujiyoshida in the valley between, trees of the season in front. Looking SSW: the morning sun comes from the left and lights
+   Fuji's face (pink at dawn, "beni-Fuji"); in the afternoon Fuji and the pagoda are backlit. Engine: scene-core.js */
 (function () {
-const C = Scenes.core, {W, H} = C, {R, K, line, mk, rng32, mixHex, hexRGB, clamp, dith, vnoise, tone} = C;
+const C = Scenes.core, {W, H} = C, {R, K, line, mk, rng32, mixHex, hexRGB, clamp, dith, vnoise, hash, tone} = C;
 let ssn = 'winter';
-/* ---------- Fuji, ranges, town ---------- */
-const FX = 318, FTOP = 40, FBASE = 182, FHALF = 230;
-const fujiY = x => { const d = Math.abs(x - FX); if (d > FHALF) return 999; const t = clamp((d - 6) / (FHALF - 6)); return FTOP + (FBASE - FTOP) * Math.pow(t, .62) + Math.sin(x * .21) * 1.2 * t; };
-function fuji() {
-  const glow = C.LT.warm * (C.LT.sunUp || C.LT.h < 7.5 ? 1 : .4) * (1 - C.LT.dark * .6);          // beni-Fuji: snow blushes pink low in the sun
-  const litLeft = C.LT.sunUp ? C.LT.east : true;
-  const rockLit = K(tone('#6c7298', '#7a6488', '#6c7298')), rockSh = K(tone('#4a5074', '#4e4266', '#4a5074'));
-  let snowLit = mixHex('#f8f9fc', '#ffb6a2', glow * .75), snowSh = mixHex('#c4cce2', '#d49ab0', glow * .6);
-  snowLit = mixHex(snowLit, '#8a94c4', C.LT.dark * .85); snowSh = mixHex(snowSh, '#4e5688', C.LT.dark * .85);
-  const haze = C.LT.sky[6];
-  for (let x = 0; x < W; x++) { const top = Math.round(fujiY(x)); if (top > H) continue;
-    const d = Math.abs(x - FX), lit = (x < FX) === litLeft || d < 3, gully = d > 8 && vnoise(x, 9, 1.6) > .72;
-    const snowLine = FTOP + 44 + 6 * Math.sin(x * .13) + 4 * Math.sin(x * .41) + (d < FHALF * .6 ? Math.max(0, (vnoise(x, 3, 2.2) - .42) * 46) : 0);
-    for (let y = top; y < FBASE + 6; y++) {
-      const isSnow = y < snowLine - 2 || (y < snowLine + 2 && dith(x, y, (snowLine + 2 - y) / 4));
-      let c = isSnow ? (lit ? snowLit : snowSh) : (lit ? rockLit : rockSh);
-      if (!isSnow && gully) c = mixHex(c, '#000000', .18);
-      if (isSnow && gully && !lit) c = mixHex(c, '#8a92b8', .25);
-      const hz = clamp((y - (FBASE - 56)) / 60); if (hz > 0 && dith(x, y, hz)) c = mixHex(c, haze, .55);
-      R(x, y, 1, 1, c); } }
+const rgbC = new Map(), rgb = h => { let v = rgbC.get(h); if (!v) { v = hexRGB(h); rgbC.set(h, v); } return v; };
+
+/* ---------- Mt. Fuji ---------- */
+const FX = 168, FT = 58, FB = 182, FHW = 340;
+const fujiTop = x => { const d = Math.abs(x - FX);
+  if (d < 13) return FT + Math.round(vnoise(x, 1, 3) * 2);                                         // the crater rim: nearly flat, notched
+  return FT + 2 + 122 * (1 - Math.pow(1 - Math.min(d - 13, FHW) / FHW, 1.9)) + Math.sin(x * .05) * 1.4 * Math.min(1, d / 90); };
+function fuji(lt) {
+  const morning = lt.sunUp ? lt.east : lt.h < 12, back = lt.sunUp && !lt.east;                       // after noon the sun is behind Fuji's right shoulder
+  const beni = lt.warm * (morning ? 1 : .3) * (1 - lt.dark * .55);
+  let snowL = mixHex(tone('#f7f9fd', '#ffe2c8', '#f7f9fd'), '#ffb4a4', beni * .8), snowS = mixHex(tone('#c6cfe4', '#cfb2c6', '#c6cfe4'), '#d49ab4', beni * .5);
+  if (back) { snowL = mixHex(snowL, '#b8c4dc', .35); snowS = mixHex(snowS, '#8a96bc', .4); }
+  snowL = mixHex(snowL, '#8e98c6', lt.dark * .86); snowS = mixHex(snowS, '#4c5486', lt.dark * .86);
+  const rockL = K(tone('#6e6c84', '#7a6476', '#6e6c84')), rockS = K(tone('#4a4c68', '#4c4260', '#4a4c68'));
+  const forL = K(tone('#3e5258', '#4a4a58', '#3e5258')), forS = K(tone('#2c3c48', '#34343e', '#2c3c48'));
+  const haze = lt.sky[5], air = lt.sky[4];
+  const pal = {}; const P = (a, b, f) => { const k = a + b + (f * 8 | 0); return pal[k] || (pal[k] = rgb(mixHex(a, b, (f * 8 | 0) / 8))); };
+  C.paint(0, FT, W, FB + 8 - FT, (x, y) => {
+    const top = fujiTop(x); if (y < top) return null;
+    const e = (y - FT) / (FB - FT), ang = (x - FX) / (y - FT + 8), g = vnoise(ang * 26, 0, 1) * .6 + vnoise(ang * 80, 3, 1) * .4, g2 = vnoise(ang * 150, 5, 1);
+    const lit = (x < FX) === morning;
+    let s = .05 + .45 * clamp(.5 + (morning ? 1 : -1) * (x - FX) / 24) + (g - .5) * .35 + (back ? .2 : 0); s = clamp(s);
+    const edge = .5 + .13 * (vnoise(ang * 26, 7, 1) - .5) * 2 + (g > .64 ? (g - .64) * 1.4 : 0) + (g2 > .85 ? .03 : 0);
+    let c;
+    if (e < .22 && g < .3 && g2 < .35 && e > .05) c = P(rockL, rockS, s);                             // wind-scoured rock on the steep upper faces
+    else if (e < edge - .015 || (e < edge + .015 && dith(x, y, (edge + .015 - e) / .03))) c = P(snowL, snowS, s * .9);
+    else if (e < .66) c = P(rockL, rockS, s);
+    else c = P(forL, forS, clamp(s + (vnoise(x, y, 3) - .5) * .5));
+    if (y === Math.round(top) && (lit || back)) c = rgb(back && !lit ? mixHex('#ffd9b0', haze, .3 + lt.dark * .6) : mixHex(snowL, '#ffffff', .4));   // bright skyline edge
+    const hz = clamp(.1 + Math.pow(clamp((e - .3) / .7), 1.3) * .62);                                 // 17 km of air: haze thickens toward the foot
+    if (dith(x, y, hz)) { const k = 'h' + c.join(); c = pal[k] || (pal[k] = rgb(mixHex(C.toHex(...c), hz > .45 ? haze : air, .5))); }
+    return c; });
 }
-function ranges(r) {
-  const far = tone('#8c9ab8', '#9a7a98', '#1d1c3e'), near = tone('#5e7090', '#6a5274', '#151431');
-  for (let x = 0; x < W; x++) { const y1 = 162 + 9 * Math.sin(x * .018 + .5) + 4 * Math.sin(x * .07); R(x, y1, 1, H - y1, far); }
-  for (let x = 0; x < W; x++) { const y2 = 176 + 7 * Math.sin(x * .025 + 2) + 3 * Math.sin(x * .11 + 1); R(x, y2, 1, H - y2, near);
-    if (r() < .5) R(x, y2, 1, 1, mixHex(near, '#000000', .15)); }
+function hills() {
+  // forested ridges to the left of Fuji (the Misaka range side) and the wooded foot of Fuji closing the valley
+  const far = K(tone('#4a5a66', '#5a4e5e', '#4a5a66')), near = K(tone('#32443e', '#3e3a3e', '#2a3a36'));
+  for (let x = 0; x < 120; x++) { const y = 150 + x * .22 + 6 * vnoise(x, 2, 14); R(x, y, 1, FB + 8 - y, mixHex(far, C.LT.sky[5], .25)); }
+  for (let x = 0; x < 90; x++) { const y = 166 + x * .3 + 5 * vnoise(x, 5, 9); R(x, y, 1, 200 - y, near); if (hash(x, 1) < .4) R(x, y - 1, 1, 1, near); }
 }
-const hillY = x => 146 + x * .3 + 6 * Math.sin(x * .05) + 3 * Math.sin(x * .17);
-let twink = [], lamps = [];
+
+/* ---------- Fujiyoshida in the valley ---------- */
+const VY = 180, rowY = k => VY + 56 * Math.pow(k / 20, 1.35);
+let twink = [], lamps = [], cars = [];
 function town(r) {
-  const ground = K(tone('#5a6a5a', '#6a5a5a', '#5a6a5a')), road = K('#7a7a84');
-  for (let x = 0; x < W; x++) { const top = 184 + 2 * Math.sin(x * .04); R(x, top, 1, H - top, ground); }
-  const roofs = ['#4a5a7a', '#7a3a34', '#5a5a62', '#3e4a5e', '#6a6a72'], walls = ['#e8e2d4', '#d8d0c0', '#c8c4bc', '#b8b4ae'];
-  const lit = .12 + .6 * C.LT.dark;
-  const leaf = [K('#3e5240'), K('#4a5e46'), K('#34463a')];
-  for (let row = 0; row < 15; row++) { const y = 186 + row * 5 + (r() * 2 | 0);
-    for (let x = 150 + (r() * 8 | 0); x < W; x += 5 + (r() * 9 | 0)) {
-      if (y > hillY(x) - 2) continue;
-      if (vnoise(x, y, 18) < .38 || r() < .22) { R(x, y - 3, 3 + (r() * 3 | 0), 3, leaf[r() * 3 | 0]); continue; }      // trees and fields between lots
-      const w = 3 + (r() * 5 | 0), tall = r() < .07, h = tall ? 8 : 3, wall = K(mixHex(walls[r() * 4 | 0], '#8a8a8a', .25));
-      R(x, y - h, w, h, wall); R(x - 1, y - h - 1, w + 2, 2, K(roofs[r() * 5 | 0]));
-      if (tall) for (let k = 0; k < 3; k++) { const on = r() < lit; R(x + 1, y - 6 + k * 2, w - 2, 1, on ? '#ffd27a' : K('#6a7088')); if (on && r() < .2) twink.push([x + 1, y - 6 + k * 2, w - 2, 1, r() * 9]); }
-      else if (r() < lit) { R(x + 1, y - 2, 1, 1, '#ffcf70'); }
-    } }
-  for (let x = 140; x < W; x++) { const y = 230 - (x - 140) * .12 + 3 * Math.sin(x * .05); if (y < hillY(x) - 1) { R(x, y, 1, 1, road); if (x % 14 === 0) lamps.push([x, y - 1]); } }
-  for (let x = 150; x < W; x++) { const y = 206 + Math.sin(x * .02) * 2; if (y < hillY(x) - 1) R(x, y, 1, 1, K('#3a3a44')); }   // Fujikyu line
+  const lt = C.LT, haze = lt.sky[5], fade = (c, f) => mixHex(c, haze, Math.pow(1 - f, 1.5) * (.6 - .35 * lt.dark));
+  const ground = K(tone('#56604a', '#665a48', '#56604a')), field = K(tone('#7a7458', '#8a6e54', '#7a7458'));
+  for (let y = VY - 2; y < 240; y++) { const f = clamp((y - VY) / 56); R(0, y, W, 1, fade(ground, f)); }
+  const roofs = ['#4a5a78', '#7a3e36', '#5c5c66', '#3e4a5c', '#6e6e78', '#8a5a3a', '#2e3a4e'], walls = ['#e6e0d2', '#d6cebe', '#c4c0b8', '#b8b2a8', '#e8dcc4'];
+  const lit = .1 + .62 * lt.dark;
+  for (let k = 0; k <= 20; k++) { const y = rowY(k), f = k / 20, sc = .5 + f * 1.6;
+    for (let x = -4 + (r() * 6 | 0); x < W; ) {
+      const w = (3 + r() * 5) * sc | 0, n = vnoise(x, k * 7, 22);
+      if (n < .3) { if (r() < .5) R(x, y - 2 * sc, w, 2 * sc, fade(field, f)); else for (let i = 0; i < w; i += 2) R(x + i, y - (2 + r() * 3) * sc, 2, (2 + r() * 3) * sc, fade(K(['#3a4a3c', '#46563e', '#34423a'][r() * 3 | 0]), f)); x += w + 1; continue; }
+      const tall = r() < .05 + .04 * (1 - f), h = (tall ? 7 + r() * 9 : 2 + r() * 2) * sc, wall = fade(K(walls[r() * walls.length | 0]), f), roof = fade(K(roofs[r() * roofs.length | 0]), f);
+      R(x, y - h, w, h, wall); R(x, y - h, 1, h, fade(K('#8a847a'), f));
+      if (tall) { R(x - 1, y - h - 1, w + 2, 1 + sc * .6, roof);
+        for (let yy = y - h + 2; yy < y - 1; yy += 2 * sc | 0 || 2) for (let xx = x + 1; xx < x + w - 1; xx += 2) { const on = r() < lit; R(xx, yy, 1, 1, on ? (r() < .7 ? '#ffd890' : '#e8f0ff') : fade(K('#6a7690'), f)); if (on && r() < .08) twink.push([xx, yy]); } }
+      else { const rh = Math.max(1, 1.6 * sc | 0); R(x - 1, y - h - rh, w + 2, rh, roof); R(x - 1, y - h - rh, w + 2, 1, mixHex(roof, '#ffffff', .18));
+        if (r() < lit * .7) { R(x + 1, y - h + 1, Math.max(1, sc | 0), Math.max(1, sc | 0), '#ffcf78'); if (r() < .06) twink.push([x + 1, y - h + 1]); } }
+      x += w + (r() < .3 ? 1 + (r() * 2 | 0) : 0); }
+    if (k % 4 === 2) lamps.push(...Array.from({length: 10}, (_, i) => [((i * 53 + k * 31) % W), y - 1])); }
+  // Kokudo 139 slanting through town, and the Fujikyu line
+  cars = []; for (let y = VY; y < 238; y++) { const f = (y - VY) / 58, x = 40 + (y - VY) * 3.1; R(x, y, 2 + f * 3, 1, fade(K('#6a6a70'), f)); if (y % 3 === 0) cars.push([x, y]); }
+  for (let x = 0; x < W; x++) { const y = 206 + x * .05 + Math.sin(x * .02) * 1.5; R(x, y, 1, 1, fade(K('#3a3a44'), .5)); }
 }
 
-/* ---------- hillside, trees, pagoda ---------- */
-const PX = 142, PBASE = 202;
-function hill(r) {
-  const P = {winter: ['#2e3a2e', '#3a463a', '#4a4440', '#5a524a'], spring: ['#2e4a2e', '#3c5a34', '#4a6a3a', '#5a7444'], autumn: ['#3a3e2a', '#4a4a2e', '#5a4a30', '#6a5434']}[ssn];
-  const img = C.g.getImageData(0, 0, W, H), px = img.data, cols = P.map(c => hexRGB(K(c)));
-  for (let x = 0; x < W; x++) { const top = Math.round(hillY(x)); for (let y = Math.max(0, top); y < H; y++) {
-    const n = vnoise(x, y, 7) * .65 + vnoise(x + 99, y, 2.5) * .35, k = clamp(Math.floor(n * 4 + (dith(x, y, .5) ? .35 : -.15)), 0, 3);
-    const c = cols[k], o = (y * W + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; } }
-  C.g.putImageData(img, 0, 0);
-  for (let x = 0; x < W; x += 3) { const y = hillY(x); const b = 2 + (r() * 5 | 0); R(x, y - b, 3, b, K(P[1 + (r() * 2 | 0)])); }       // bumpy canopy edge
-  // the 398 steps climbing to the pagoda
-  for (let i = 0; i < 26; i++) { const sx = PX - 38 - i * 2.2, sy = PBASE + 6 + i * 2.6; R(sx, sy, 7, 1, K('#a8a49a')); R(sx, sy + 1, 7, 1, K('#6a665e')); }
-  const tx0 = PX - 104, ty0 = PBASE + 52, ver = K('#d0402a'), verD = K('#8a2418'), blk = K('#2a2024');      // torii of Arakura Fuji Sengen Shrine
-  R(tx0, ty0 - 16, 2, 16, ver); R(tx0 + 14, ty0 - 16, 2, 16, ver); R(tx0 + 2, ty0 - 16, 1, 16, verD);
-  R(tx0 - 3, ty0 - 19, 22, 2, blk); R(tx0 - 4, ty0 - 20, 2, 1, blk); R(tx0 + 18, ty0 - 20, 2, 1, blk); R(tx0 - 1, ty0 - 13, 18, 2, ver);
+/* ---------- foreground trees ---------- */
+const PAL = {
+  spring: ['#fbe6ee', '#f6c8d8', '#eaa0bc', '#c87896', '#8a5468'], autumn: ['#ffb04a', '#f0742c', '#d44a24', '#a8321e', '#6e2418']
+};
+function clump(x0, y0, rad, r, pal) {
+  // a cloud of blossom or leaves: lit from the upper left, darker underneath, ragged edge
+  const cols = pal.map(c => K(c));
+  for (let y = y0 - rad; y < y0 + rad; y += 2) for (let x = x0 - rad * 1.3; x < x0 + rad * 1.3; x += 2) {
+    const q = Math.hypot((x - x0) / 1.3, y - y0) / rad + (vnoise(x, y, 5) - .5) * .5; if (q > 1) continue;
+    const l = clamp(((y - y0) / rad + (x - x0) / rad * .4) * .5 + .5 + (vnoise(x + 50, y, 3) - .5) * .5), k = Math.min(4, l * 4.6 | 0);
+    R(x, y, 2, 2, cols[k]); }
 }
-function tree(x, y, size, r) {
-  const trunk = K('#3a2c28');
+function bare(x, y, a, len, d, r, w) {
+  if (d === 0 || len < 1.2) return; const x2 = x + Math.cos(a) * len, y2 = y - Math.sin(a) * len;
+  line(x, y, x2, y2, K(d > 4 ? '#3a302c' : '#56484a'), Math.max(1, w | 0));
+  if (d <= 2 && r() < .5) R(x2, y2 - 1, 1, 1, mixHex('#eef2fa', '#6a74a4', C.LT.dark));             // frost on the twig tips
+  const n = d > 3 ? 2 : 2 + (r() < .4 ? 1 : 0);
+  for (let i = 0; i < n; i++) bare(x2, y2, a + (i - (n - 1) / 2) * (.5 + r() * .3) + (r() - .5) * .2, len * (.7 + r() * .12), d - 1, r, w * .68);
+}
+function cedar(x, y, h) { const c = K('#22362c'), c2 = K('#2e4634'), hi = K('#3e5a40');
+  for (let k = 0; k < h; k++) { const w = Math.max(1, (k / h) * h * .34 + (k % 4 === 0 ? 1 : 0) | 0); R(x - w, y - h + k, w * 2 + 1, 1, k % 4 ? c : c2); R(x - w, y - h + k, 1, 1, hi); }
+  if (ssn === 'winter') for (let k = 3; k < h; k += 4) R(x - (k / h) * h * .34 + 1, y - h + k, 2, 1, mixHex('#eef2fa', '#6a74a4', C.LT.dark)); }
+function trees(r, front) {
+  if (!front) {                                                                     // the slope under the deck, falling toward the town
+    for (let x = 0; x < W; x++) { const y = 226 + 10 * vnoise(x, 3, 30) - x * .02; R(x, y, 1, H - y, K(tone('#3a3e32', '#46402e', '#2e3430'))); }
+    for (let i = 0; i < 26; i++) cedar(r() * W, 236 + r() * 12, 12 + r() * 12 | 0);
+    return; }
   if (ssn === 'winter') {
-    function br(x1, y1, a, len, d) { if (d === 0 || len < 1.5) return; const x2 = x1 + Math.cos(a) * len, y2 = y1 - Math.sin(a) * len; line(x1, y1, x2, y2, K('#4a3a36'), d >= 4 ? 2 : 1);
-      if (d <= 2 && r() < .4) R(x2, y2 - 1, 1, 1, mixHex('#f4f6fb', '#7a84b4', C.LT.dark));
-      br(x2, y2, a + .45 + r() * .2, len * .74, d - 1); br(x2, y2, a - .45 - r() * .2, len * .74, d - 1); }
-    br(x, y, Math.PI / 2 + (r() - .5) * .2, size * .45, 5); return; }
-  line(x, y, x, y - size * .5, trunk, 2);
-  const PAL = ssn === 'spring' ? ['#f8d4e0', '#f2b4c8', '#e48aa8', '#fbe6ee'] : ['#e85a2c', '#d23c24', '#f08a3a', '#b02a20'];
-  for (let i = 0; i < size * 3; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * size * .55, bx = x + Math.cos(a) * d * 1.3, by = y - size * .62 + Math.sin(a) * d * .8;
-    R(bx, by, 2, 2, K(PAL[(by < y - size * .7 ? 3 : i % 3)])); }
-}
-function evergreen(x, y, h) { const c = K('#24382c'), c2 = K('#2e4834'); for (let k = 0; k < h; k++) { const w = Math.max(1, (k / h) * h * .5 | 0); R(x - w, y - h + k, w * 2 + 1, 1, k % 3 ? c : c2); }
-  if (ssn === 'winter') for (let k = 2; k < h; k += 3) R(x - (k / h) * h * .5 + 1, y - h + k, 2, 1, mixHex('#eef2fa', '#6a74a4', C.LT.dark)); }
-function pagoda() {
-  const red = K('#c8442e'), redD = K('#8e2a22'), white = K('#e8dcc8'), roof = K('#352a2e'), roofL = K('#5a4a4e'), gold = K('#c8a04a');
-  const rim = C.LT.warm > .3 && C.LT.dark < .75 ? '#ffb27a' : null, rimLeft = C.LT.sunUp ? C.LT.east : false;
-  const stone = K('#9a958a'), stoneL = K('#c8c2b4'), stoneD = K('#6a665e'), snow = mixHex('#f6f8fc', '#7e88b8', C.LT.dark), snow2 = mixHex('#dfe4f0', '#646ea0', C.LT.dark);
-  R(PX - 34, PBASE, 68, 5, stone); R(PX - 34, PBASE, 68, 1, stoneL); R(PX - 38, PBASE + 5, 76, 4, stoneD); R(PX - 38, PBASE + 5, 76, 1, stone);
-  let y = PBASE;
-  for (let i = 0; i < 5; i++) {
-    const bw = 34 - i * 4, bh = i === 0 ? 17 : 13, rw = 72 - i * 8, rh = 7;
-    y -= bh;
-    R(PX - bw / 2, y, bw, bh, red); R(PX - bw / 2, y, 3, bh, redD); R(PX + bw / 2 - 2, y, 2, bh, mixHex(red, '#000000', .15));
-    for (let p = PX - bw / 2 + 5; p < PX + bw / 2 - 3; p += 6) R(p, y + 2, 1, bh - 2, redD);                        // pillars
-    R(PX - 3, y + 4, 6, bh - 4, K('#2a1a1a')); R(PX - 3, y + 4, 6, 1, K('#4a2a24'));                                       // doorway
-    if (C.LT.dark > .6) { R(PX - 2, y + 6, 4, bh - 7, '#ffcf70'); R(PX - bw / 2 + 4, y + 5, 2, 2, '#ffb85e'); R(PX + bw / 2 - 6, y + 5, 2, 2, '#ffb85e'); }
-    if (rim) R(rimLeft ? PX - bw / 2 : PX + bw / 2 - 1, y, 1, bh, rim);
-    R(PX - bw / 2 - 2, y, bw + 4, 2, white); R(PX - bw / 2 - 2, y + 1, bw + 4, 1, K('#b0a490'));                             // balcony rail
-    for (let k = 0; k < rh; k++) { const f = k / (rh - 1), w = Math.round(rw * (.42 + .58 * f)); R(PX - w / 2, y - rh + k, w, 1, k === 0 ? roofL : k === rh - 1 ? K('#1e181c') : roof); }
-    for (let s = 0; s < 3; s++) { R(PX - rw / 2 - 1 - s, y - 2 - s, 1, 1, roof); R(PX + rw / 2 + s, y - 2 - s, 1, 1, roof); }    // upturned eaves
-    R(PX - rw / 2 - 4, y - 5, 1, 1, roofL); R(PX + rw / 2 + 3, y - 5, 1, 1, roofL);
-    R(PX - rw / 2 + 2, y - 1, rw - 4, 1, K('#120e12'));                                                                   // shadow under the eaves
-    if (ssn === 'winter') { const sw = Math.round(rw * .5); R(PX - sw / 2, y - rh, sw, 1, snow); R(PX - rw * .38, y - rh + 1, rw * .76, 1, snow); R(PX - rw * .44, y - rh + 2, rw * .88, 1, snow2); }
-    y -= rh;
-  }
-  R(PX - 2, y - 4, 4, 4, roof); R(PX - 1, y - 30, 2, 26, gold);
-  for (let k = 0; k < 9; k++) R(PX - 4 + (k > 6 ? 1 : 0), y - 8 - k * 2.4, 8 - (k > 6 ? 2 : 0), 1, gold);
-  R(PX - 2, y - 34, 4, 4, K('#e8c86a')); R(PX - 1, y - 36, 2, 2, K('#fff0b0'));
-}
-function frameBranch(r) {
-  // a branch hanging into the top-left corner, like the classic photo
-  const col = K('#3a2c2a');
-  const pts = [[-4, 34], [40, 26], [78, 30], [110, 22], [138, 26]]; for (let i = 1; i < pts.length; i++) line(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1], col, i < 3 ? 3 : 2);
-  for (let i = 0; i < 8; i++) { const [x0, y0] = pts[1 + (i % 3)]; line(x0, y0, x0 + 6 + r() * 16, y0 + 6 + r() * 14, col, 1); }
-  if (ssn === 'winter') { pts.forEach(([x, y]) => R(x - 2, y - 2, 6, 1, mixHex('#f4f6fb', '#7a84b4', C.LT.dark))); return; }
-  const PAL = ssn === 'spring' ? ['#f8d4e0', '#f2b4c8', '#e48aa8'] : ['#e85a2c', '#d23c24', '#f08a3a'];
-  for (let i = 0; i < 260; i++) { const t = r(), x = -4 + t * 150, y = 30 - t * 6 + (r() - .3) * 26; if (y < 0) continue; R(x, y, 2, 2, K(PAL[i % 3])); }
+    for (let i = 0; i < 7; i++) { const x = 6 + i * 44 + r() * 20; bare(x, 272, Math.PI / 2 + (r() - .5) * .3, 18 + r() * 10, 7, r, 4); }
+    bare(-6, 120, .25, 36, 7, r, 4); bare(-4, 160, .45, 26, 6, r, 3);                                  // a branch reaching in from the left edge
+    for (let x = 0; x < W; x += 2) { const y = 258 + 6 * vnoise(x, 9, 12); R(x, y, 2, H - y, K(tone('#5a4e40', '#6a5440', '#2a2830'))); if (hash(x, 2) < .3) R(x, y, 2, 1, mixHex('#e8ecf4', '#5a6494', C.LT.dark)); }
+    return; }
+  const pal = PAL[ssn];
+  for (let i = 0; i < 12; i++) { const x = r() * 300, y = 236 + r() * 26; line(x, y + 30, x + (r() - .5) * 10, y, K('#3a2c28'), 2); clump(x, y, 12 + r() * 10, r, pal); }
+  [[18, 150, 34], [-8, 196, 40], [60, 220, 30], [130, 250, 30], [240, 262, 26], [330, 268, 22]].forEach(([x, y, s]) => clump(x, y, s, r, pal));
+  for (let i = 0; i < 160; i++) { const t = r(), x = -4 + t * 120, y = 100 + t * 30 + (r() - .5) * 40; R(x, y, 2, 2, K(pal[1 + (i % 3)])); }   // blossom spray from the edge
 }
 
+/* ---------- the pagoda ---------- */
+const PX = 380, PB = 280;
+// per tier, bottom first: body half-width, body height, roof half-span, roof depth seen from above (deeper low down: we look down on them)
+const TIERS = [[31, 17, 78, 20], [29, 12, 73, 18], [27, 11, 69, 16], [25, 10, 65, 14], [23, 10, 61, 12]];
+function pagoda(lt) {
+  const morning = lt.sunUp ? lt.east : true, back = lt.sunUp && !lt.east;
+  const red = K(back ? '#b0341f' : '#d2452a'), redL = K(back ? '#c84c32' : '#ee6c46'), redD = K('#82261a'), redDD = K('#4a1410');
+  const roof = K('#3c4044'), roofL = K('#626a70'), roofD = K('#222428'), hip = K('#7a8288');
+  const plaster = K('#ece2ce'), plasterD = K('#b0a28e'), gold = K('#d0aa50'), bronze = K('#2c2a28'), bronzeL = K('#605852');
+  const rim = lt.warm > .25 && lt.dark < .75 ? (back ? '#ffcc94' : '#ffb27a') : null;
+  const snow = mixHex('#f6f8fc', '#4e5684', lt.dark), snowS = mixHex('#cfd6e8', '#383f6c', lt.dark);
+  const shadeSide = u => (morning ? u > .1 : u < -.1);
+  let y = PB;
+  TIERS.forEach(([bw, bh, rw, depth], i) => {
+    const top = y - bh;
+    // body: vermilion posts, white plaster panels, a central door
+    R(PX - bw, top, bw * 2, bh, red);
+    for (let k = -2; k <= 2; k++) R(PX + k * bw * .42 - 1, top, 2, bh, k ? redL : red);
+    for (const k of [-1.25, 1.25]) { const px = PX + k * bw * .42 - 3; R(px, top + 3, 6, bh - 6, plaster); R(px, top + 3, 6, 1, plasterD); for (let yy = top + 5; yy < y - 4; yy += 2) R(px + 1, yy, 4, 1, plasterD); }
+    R(PX - 5, top + 3, 10, bh - 3, redDD); R(PX - 1, top + 3, 1, bh - 3, redD); for (let yy = top + 6; yy < y - 1; yy += 3) { R(PX - 4, yy, 2, 1, gold); R(PX + 2, yy, 2, 1, gold); }
+    if (lt.dark > .65) R(PX - 4, top + 4, 8, bh - 5, K('#ffcf70'));
+    R(PX - bw - 3, y - 3, bw * 2 + 6, 2, red); R(PX - bw - 3, y - 3, bw * 2 + 6, 1, redL); for (let x = PX - bw - 3; x < PX + bw + 3; x += 3) R(x, y - 2, 1, 2, redD);   // balcony rail
+    if (morning) { R(PX + bw * .3, top, bw * .7, bh, 'rgba(40,10,20,.22)'); if (rim) R(PX - bw, top, 1, bh, rim); }
+    else { R(PX - bw, top, bw * .7, bh, 'rgba(40,10,20,.22)'); if (rim) R(PX + bw - 1, top, 1, bh, rim); }
+    // bracket sets under the eaves: red blocks on plaster, then the red underside of the rafters
+    const bt = top - 5; R(PX - bw - 8, bt, (bw + 8) * 2, 5, plaster); for (let x = PX - bw - 7; x < PX + bw + 8; x += 5) { R(x, bt, 3, 5, redD); R(x, bt + 2, 3, 1, red); }
+    const ut = bt - 4;
+    // the roof: underside, white rafter ends, then the tiled top surface rising to the next body; corners sweep up
+    for (let x = PX - rw - 6; x <= PX + rw + 6; x++) {
+      const u = (x - PX) / rw, au = Math.abs(u); if (au > 1.08) continue;
+      const lift = Math.pow(Math.min(au, 1.08), 6) * 8 + (au > 1 ? (au - 1) * 30 : 0), ey = Math.round(ut - lift);
+      const inner = Math.max(au, 0), ridgeW = (bw + 3) / rw;
+      R(x, ey + 1, 1, Math.max(1, bt - ey - 1 + (au < (bw + 8) / rw ? 0 : 0)), au < (bw + 8) / rw ? redD : (x & 1 ? redD : redDD));  // underside
+      R(x, ey, 1, 1, x % 3 ? plaster : plasterD);                                                                                     // rafter ends
+      const sh = shadeSide(u);
+      for (let k = 1; k <= depth; k++) { const f = k / depth, edge = 1 - (1 - ridgeW) * Math.pow(f, .75);                          // surface narrows as it climbs
+        if (au > edge) break;
+        const yy = ey - k + Math.round(lift * f * .55);
+        let c = x & 1 ? roof : mixHex(roof, roofD, .4); if (k === 1) c = roofL; if (au > edge - 1.5 / rw) c = hip;                 // tile rows, the light eave edge, the hip ridges
+        if (sh) c = mixHex(c, '#000000', .2);
+        if (ssn === 'winter' && k > 2 && k > depth * .4 && vnoise(x, yy + i * 40, 3) > .58 + f * .12 && au < edge - 2 / rw) c = sh ? snowS : snow;
+        R(x, yy, 1, 1, c); } }
+    for (const s of [-1, 1]) { const tx = PX + s * (rw + 5); R(tx - 1, ut - 11, 3, 2, roofD); R(tx + s, ut - 13, 1, 2, roofD); R(tx, ut - 8, 1, 3, gold); }   // corner tips and wind bells
+    y = ut - depth + 1;
+  });
+  // the sorin spire: base, bowl, nine rings, the flame ornament and the jewel
+  R(PX - 9, y - 4, 18, 5, roofD); R(PX - 6, y - 9, 12, 5, bronze); R(PX - 6, y - 9, 12, 1, bronzeL);
+  let sy = y - 9; R(PX - 1, sy - 66, 2, 66, bronze);
+  for (let k = 0; k < 9; k++) { const w = 15 - k * .7 | 0; sy -= 5; R(PX - w / 2, sy, w, 2, bronze); R(PX - w / 2, sy, w, 1, bronzeL); }
+  sy -= 7; R(PX - 5, sy, 10, 6, bronze); R(PX - 4, sy - 3, 2, 3, bronzeL); R(PX + 2, sy - 3, 2, 3, bronze);
+  sy -= 6; R(PX - 2, sy, 4, 3, bronze); R(PX - 1, sy - 3, 2, 3, bronzeL); R(PX, sy - 5, 1, 2, bronzeL);
+}
 
 function build(lt, season) {
   ssn = season; twink = []; lamps = [];
-  const sky = C.sky({sunFrom: 60, sunTo: 420, sunLow: 190, sunHigh: 140, moon: [70, 34], horizon: 208, stars: 140});
-  const clouds = C.clouds([[70,30,110,4],[200,18,90,3],[420,40,130,4],[150,62,80,3]], 17), [bc, bx] = mk(), [fc, fx] = mk();
-  C.g = bx; fuji(); ranges(rng32(4)); town(rng32(8));
-  C.g = fx; const r = rng32(12); hill(r);
-  for (let i = 0; i < 9; i++) { const x = 10 + i * 26 + r() * 10; evergreen(x, hillY(x) + 4, 10 + r() * 8 | 0); }
-  [[PX - 58, 6, 28], [PX + 56, 10, 26], [PX - 82, 12, 22], [PX + 80, 22, 20], [PX - 112, 6, 18], [PX + 116, 30, 18], [40, 46, 26], [200, 60, 24]].forEach(([x, dy, s]) => tree(x, hillY(x) + dy, s, r));
-  pagoda();
-  for (let i = 0; i < 5; i++) { const x = PX - 70 + i * 34 + r() * 12, y = hillY(x) + 14 + r() * 10; tree(x, y, 22 + r() * 6, r); }
-  frameBranch(r);
-  return {sky, clouds, back: bc, front: fc, twink, lamps};
+  // Looking SSW: the sun crosses high and to the left, mostly out of frame
+  const sky = C.sky({sunFrom: -420, sunTo: 760, sunLow: 182, sunHigh: 380, moon: [62, 30], horizon: FB, stars: 150});
+  const clouds = C.clouds([[60, 26, 110, 3], [300, 16, 90, 3], [430, 40, 120, 3], [120, 50, 70, 2]], 17);
+  const [bc, bx] = mk(), [fc, fx] = mk();
+  C.g = bx; fuji(lt); hills(); town(rng32(8));
+  C.g = fx; const r = rng32(12); trees(r, false); pagoda(lt); trees(r, true);
+  return {sky, clouds, back: bc, front: fc, twink, lamps, cars};
 }
 function frame(t, S, st, step) {
-  const main = C.g, night = C.LT.dark > .5;
-  main.drawImage(S.sky, 0, 0); main.drawImage(S.clouds, -((t * 0.003) % W), 0); C.birds(t, 3, 70);
-  main.drawImage(S.back, 0, 0);
-  const tx = (t * 0.02) % (W + 200) - 60, ty = Math.sin(tx * .02) * 2; R(tx, 203 + ty, 26, 3, K('#e8e4dc')); R(tx, 205 + ty, 26, 1, K('#3a6ac8')); if (night) R(tx + 2, 204 + ty, 22, 1, '#ffe29a');
-  S.twink.forEach(([x, y, w, h, ph]) => { if (((t / 900 + ph) | 0) % 3 === 0) R(x, y, w, h, K('#6a7088')); });
-  if (C.LT.dark > .45) S.lamps.forEach(([x, y]) => R(x, y, 1, 1, '#ffe2a0'));
-  main.drawImage(S.front, 0, 0);
-  if (S.season === 'winter' && !night) return;
-  st.parts.forEach(p => { if (step) { p.y += p.v; p.x += Math.sin(t / 700 + p.s) * .3 + (S.season === 'winter' ? 0 : .25); if (p.y > H) { p.y = -4; p.x = Math.random() * W; } if (p.x > W) p.x = 0; }
-    if (S.season === 'winter' && p.s > 1.2) return;
-    const c = S.season === 'spring' ? (p.s > 3 ? '#f8d4e0' : '#f2b4c8') : S.season === 'autumn' ? (p.s > 3 ? '#e85a2c' : '#f08a3a') : '#dfe4f4';
-    R(p.x, p.y, S.season === 'winter' ? 1 : 2, 1, c); });
+  const g = C.g, night = C.LT.dark > .5;
+  g.drawImage(S.sky, 0, 0); g.drawImage(S.clouds, -((t * 0.003) % W), 0); C.birds(t, 3, 70);
+  g.drawImage(S.back, 0, 0);
+  g.globalAlpha = .22 + .1 * (1 - C.LT.dark); const band = C.tone('#eef2f8', '#f4c8c0', '#3a3c64');                  // a thin cloud band drifting across Fuji's foot
+  for (let k = 0; k < 3; k++) { const x = ((t * .004 + k * 210) % (W + 260)) - 200; R(x, 150 + k * 6, 190 - k * 30, 3, band); R(x + 20, 153 + k * 6, 120, 1, band); } g.globalAlpha = 1;
+  const tx = (t * 0.02) % (W + 200) - 100, ty = 206 + tx * .05; R(tx, ty - 3, 22, 3, K('#e8e4dc')); R(tx, ty - 2, 22, 1, K('#2a5ab8')); if (night) R(tx + 2, ty - 3, 18, 1, '#ffe29a');   // Fujikyu train
+  if (night) { S.twink.forEach(([x, y], i) => { if (((t / 900 + i * .7) | 0) % 4 === 0) R(x, y, 1, 1, K('#4a5070')); }); S.lamps.forEach(([x, y]) => R(x, y, 1, 1, '#ffe2a0')); }
+  for (let i = 0; i < 4; i++) { const c = S.cars[((t / 60 | 0) + i * 9) % S.cars.length]; if (c) R(c[0], c[1], 1, 1, night ? '#fff0c0' : K('#c8c8d0')); }
+  g.drawImage(S.front, 0, 0);
+  const sw = S.season;
+  if (sw === 'winter' && !night && C.LT.dark < .2) return;
+  st.parts.forEach(p => { if (step) { p.y += p.v; p.x += Math.sin(t / 700 + p.s) * .3 + (sw === 'winter' ? 0 : .3); if (p.y > H) { p.y = -4; p.x = Math.random() * W; } if (p.x > W) p.x = 0; }
+    if (sw === 'winter' && p.s > 1.4) return;
+    R(p.x, p.y, sw === 'winter' ? 1 : 2, 1, sw === 'spring' ? (p.s > 3 ? '#fbe6ee' : '#f2b4c8') : sw === 'autumn' ? (p.s > 3 ? '#f0742c' : '#ffb04a') : '#e2e6f4'); });
 }
 Scenes.register('fuji', {
-  name: 'Chureito Pagoda', jp: '忠霊塔', place: 'Fujiyoshida', build, frame, seasons: ['winter', 'spring', 'autumn'],
-  init: () => ({parts: Array.from({length: 46}, () => ({x: Math.random() * W, y: Math.random() * H, v: .2 + Math.random() * .4, s: Math.random() * 6}))}),
-  hot: [{x: 104, y: 80, w: 78, h: 128, name: 'Chureito Pagoda', q: 'chureito'}, {x: 200, y: 36, w: 280, h: 140, name: 'Mt. Fuji', q: 'fuji'}, {x: 170, y: 180, w: 310, h: 60, name: 'Fujiyoshida', q: 'fujiyoshida'}]
+  name: 'Chureito Pagoda', jp: '忠霊塔', place: 'Fujiyoshida', build, frame, focus: .64, seasons: ['winter', 'spring', 'autumn'],
+  init: () => ({parts: Array.from({length: 50}, () => ({x: Math.random() * W, y: Math.random() * H, v: .2 + Math.random() * .4, s: Math.random() * 6}))}),
+  hot: [{x: 300, y: 10, w: 150, h: 250, name: 'Chureito Pagoda', q: 'chureito'}, {x: 40, y: 50, w: 250, h: 120, name: 'Mt. Fuji', q: 'fuji'}, {x: 0, y: 178, w: 290, h: 50, name: 'Fujiyoshida', q: 'fujiyoshida'}]
 });
 })();

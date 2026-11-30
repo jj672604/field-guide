@@ -3,8 +3,12 @@
    window lights and neon glow follow the hour. Scenes register a build() (static layers, redrawn per 15-min phase)
    and a frame() (animation on top). Usage: Scenes.mount(canvas, 'akiba', {onSpot, onPhase}). */
 (function () {
-const W = 480, H = 270;
-const C = {W, H, g: null, LT: null};
+const W = 480, H = 270, S = 2;                      // logical 480x270, drawn at 2x so textures can go down to half a pixel
+const C = {W, H, S, g: null, LT: null};
+// a context drawing in logical units; canvases made by C.mk draw back at their logical size
+C.fix = ctx => { ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false; const d = ctx.drawImage.bind(ctx);
+  ctx.drawImage = (img, ...a) => !img._s ? d(img, ...a) : a.length === 2 ? d(img, a[0], a[1], img.width / S, img.height / S)
+    : a.length === 8 ? d(img, a[0] * S, a[1] * S, a[2] * S, a[3] * S, a[4], a[5], a[6], a[7]) : d(img, ...a); return ctx; };
 const kc = new Map();
 
 /* ---------- drawing helpers ---------- */
@@ -20,21 +24,32 @@ C.tone = (day, warm, night) => C.mixHex(C.mixHex(day, warm, C.LT.warm), night, C
 C.litP = () => .16 + .56 * C.LT.dark;                               // share of windows lit
 C.warmLit = () => C.LT.dark > .5 ? '#ffb85e' : '#ffd9a0';
 const B4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-C.dith = (x, y, t) => B4[y & 3][x & 3] / 16 < t;
+C.dith = (x, y, t) => C.dev ? B4[Math.floor(y * S) & 3][Math.floor(x * S) & 3] / 16 < t : B4[y & 3][x & 3] / 16 < t;   // device-fine inside paint()
 C.hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 C.vnoise = (x, y, s) => { const gx = Math.floor(x / s), gy = Math.floor(y / s), fx = x / s - gx, fy = y / s - gy, sm = v => v * v * (3 - 2 * v);
   const a = C.hash(gx, gy), b = C.hash(gx + 1, gy), c = C.hash(gx, gy + 1), d = C.hash(gx + 1, gy + 1), u = sm(fx), v = sm(fy);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
-C.R = (x, y, w, h, c) => { C.g.fillStyle = c; C.g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-C.mk = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
-C.line = (x0, y0, x1, y1, col, th = 1) => { const g = C.g; x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+C.R = (x, y, w, h, c) => { C.g.fillStyle = c; const X = Math.round(x * S) / S, Y = Math.round(y * S) / S; C.g.fillRect(X, Y, Math.round((x + w) * S) / S - X, Math.round((y + h) * S) / S - Y); };
+C.mk = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w * S; c.height = h * S; c._s = 1; return [c, C.fix(c.getContext('2d'))]; };
+C.line = (x0, y0, x1, y1, col, th = 1) => { const g = C.g; x0 = Math.round(x0 * S); y0 = Math.round(y0 * S); x1 = Math.round(x1 * S); y1 = Math.round(y1 * S);   // stepped in device pixels
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; g.fillStyle = col;
-  for (;;) { g.fillRect(x0, y0, th, th); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
+  for (;;) { g.fillRect(x0 / S, y0 / S, th, th); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
 C.wire = (x1, y1, x2, y2, sag, col) => { let px = x1, py = y1; for (let i = 1; i <= 40; i++) { const t = i / 40, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t + sag * 4 * t * (1 - t); C.line(px, py, x, y, col); px = x; py = y; } };
 // fill pixels through one ImageData pass: fn(x, y) returns [r,g,b] or null
-C.paint = (x0, y0, w, h, fn) => { const img = C.g.getImageData(x0, y0, w, h), px = img.data;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = fn(x0 + x, y0 + y); if (c) { const o = (y * w + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; } }
-  C.g.putImageData(img, x0, y0); };
+// fn gets logical coordinates in half-pixel steps, so painted textures are 2x finer than R() blocks
+C.paint = (x0, y0, w, h, fn) => { const X = Math.round(x0 * S), Y = Math.round(y0 * S), dw = Math.round(w * S), dh = Math.round(h * S), img = C.g.getImageData(X, Y, dw, dh), px = img.data;
+  C.dev = true; for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++) { const c = fn((X + x) / S, (Y + y) / S); if (c) { const o = (y * dw + x) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; } }
+  C.dev = false; C.g.putImageData(img, X, Y); };
+// re-tint pixels already drawn: fn(x, y, r, g, b) returns [r, g, b] or null (half-pixel steps; for grain, weave, tile lines)
+C.texture = (x0, y0, w, h, fn) => { const X = Math.max(0, Math.round(x0 * S)), Y = Math.max(0, Math.round(y0 * S)), dw = Math.min(W * S - X, Math.round(w * S)), dh = Math.min(H * S - Y, Math.round(h * S));
+  if (dw <= 0 || dh <= 0) return; const img = C.g.getImageData(X, Y, dw, dh), px = img.data; C.dev = true;
+  for (let y = 0; y < dh; y++) for (let x = 0; x < dw; x++) { const o = (y * dw + x) * 4; if (!px[o + 3]) continue; const c = fn((X + x) / S, (Y + y) / S, px[o], px[o + 1], px[o + 2]); if (c) { px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; } }
+  C.dev = false; C.g.putImageData(img, X, Y); };
+C.mul = (r, g, b, f) => [r * f, g * f, b * f];
+// a soft dithered light on its own layer: t(x, y) gives coverage 0..1 inside the box, blended at alpha
+C.halo = (x0, y0, x1, y1, col, alpha, t) => { const [lc, lx] = C.mk(), prev = C.g, c = C.hexRGB(col); C.g = lx; x0 = Math.max(0, x0); y0 = Math.max(0, y0);
+  C.paint(x0, y0, Math.min(W, x1) - x0, Math.min(H, y1) - y0, (x, y) => { const v = t(x, y); return v > 0 && C.dith(x, y, v) ? c : null; });
+  C.g = prev; prev.globalAlpha = alpha; prev.drawImage(lc, 0, 0); prev.globalAlpha = 1; };
 
 /* 1-bit pixel text from the phone's own Japanese fonts (works offline) */
 const TX = document.createElement('canvas'), tx = TX.getContext('2d', {willReadFrequently: true}), gcache = {};
@@ -105,12 +120,10 @@ C.clouds = (spots, seed = 11) => {
   return c;
 };
 // dithered halo around neon rectangles [x,y,w,h,col], blended once
-C.glow = neons => { const LT = C.LT, rad = LT.dark > .5 ? 9 : 6, [gc, gx] = C.mk(), img = gx.createImageData(W, H), px = img.data;
-  neons.forEach(([x, y, w, h, col]) => { const c = C.hexRGB(col);
-    for (let yy = Math.max(0, y - rad); yy < Math.min(H, y + h + rad); yy++) for (let xx = Math.max(0, x - rad); xx < Math.min(W, x + w + rad); xx++) {
-      const dx = xx < x ? x - xx : xx >= x + w ? xx - (x + w - 1) : 0, dy = yy < y ? y - yy : yy >= y + h ? yy - (y + h - 1) : 0, d = Math.hypot(dx, dy);
-      if (d > 0 && d < rad && C.dith(xx, yy, (1 - d / rad) * .8)) { const o = (yy * W + xx) * 4; px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255; } } });
-  gx.putImageData(img, 0, 0); C.g.globalAlpha = .12 + .45 * LT.dark; C.g.drawImage(gc, 0, 0); C.g.globalAlpha = 1; };
+C.glow = neons => { const LT = C.LT, rad = LT.dark > .5 ? 9 : 6, a = .12 + .45 * LT.dark;
+  neons.forEach(([x, y, w, h, col]) => C.halo(x - rad, y - rad, x + w + rad, y + h + rad, col, a, (xx, yy) => {
+    const dx = xx < x ? x - xx : xx > x + w ? xx - (x + w) : 0, dy = yy < y ? y - yy : yy > y + h ? yy - (y + h) : 0, d = Math.hypot(dx, dy);
+    return d > 0 && d < rad ? (1 - d / rad) * .8 : 0; })); };
 C.birds = (t, n = 4, y0 = 48) => { if (C.LT.dark > .85) return; const g = C.g, night = C.LT.dark > .5;
   for (let i = 0; i < n; i++) { const bx = ((t * 0.03 + i * 130) % (W + 40)) - 20, by = y0 + i * 18 + Math.sin(t / 400 + i) * 3, f = ((t / 150 + i) | 0) % 2;
     g.fillStyle = night ? '#8a86b0' : '#2a1c2e'; g.fillRect(bx | 0, by | 0, 3, 1); g.fillRect((bx | 0) - 1, (by | 0) + (f ? -1 : 1), 1, 1); g.fillRect((bx | 0) + 3, (by | 0) + (f ? -1 : 1), 1, 1); } };
@@ -127,7 +140,7 @@ const Scenes = window.Scenes = {
   stop() { cancelAnimationFrame(raf); raf = 0; },
   mount(canvas, id, {onSpot, onPhase} = {}) {
     Scenes.stop();
-    const def = scenes[id] || scenes[Object.keys(scenes)[0]], main = canvas.getContext('2d'); main.imageSmoothingEnabled = false;
+    const def = scenes[id] || scenes[Object.keys(scenes)[0]]; canvas.width = W * C.S; canvas.height = H * C.S; const main = C.fix(canvas.getContext('2d'));
     let S = null, hov = null, lastPhase = '', state = def.init ? def.init() : {};
     const pt = e => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) * W / b.width, (e.clientY - b.top) * H / b.height]; };
     const hit = ([x, y]) => (def.hot || []).find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) || null;

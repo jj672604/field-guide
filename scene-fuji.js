@@ -78,15 +78,15 @@ const PAL = {
 function clump(x0, y0, rad, r, pal) {
   // a cloud of blossom or leaves: lit from the upper left, darker underneath, ragged edge
   const cols = pal.map(c => K(c));
-  for (let y = y0 - rad; y < y0 + rad; y += 2) for (let x = x0 - rad * 1.3; x < x0 + rad * 1.3; x += 2) {
+  for (let y = y0 - rad; y < y0 + rad; y += 1) for (let x = x0 - rad * 1.3; x < x0 + rad * 1.3; x += 1) {
     const q = Math.hypot((x - x0) / 1.3, y - y0) / rad + (vnoise(x, y, 5) - .5) * .5; if (q > 1) continue;
     const l = clamp(((y - y0) / rad + (x - x0) / rad * .4) * .5 + .5 + (vnoise(x + 50, y, 3) - .5) * .5), k = Math.min(4, l * 4.6 | 0);
-    R(x, y, 2, 2, cols[k]); }
+    R(x, y, 1, 1, cols[k]); if (k < 2 && hash(x * 2, y * 2) < .12) R(x, y, .5, .5, K(pal[0])); }
 }
 function bare(x, y, a, len, d, r, w) {
   if (d === 0 || len < 1.2) return; const x2 = x + Math.cos(a) * len, y2 = y - Math.sin(a) * len;
-  line(x, y, x2, y2, K(d > 4 ? '#3a302c' : '#56484a'), Math.max(1, w | 0));
-  if (d <= 2 && r() < .5) R(x2, y2 - 1, 1, 1, mixHex('#eef2fa', '#6a74a4', C.LT.dark));             // frost on the twig tips
+  line(x, y, x2, y2, K(d > 4 ? '#3a302c' : '#56484a'), Math.max(.5, Math.round(w * 2) / 2));
+  if (d <= 2 && r() < .5) R(x2, y2 - .5, .5, .5, mixHex('#eef2fa', '#6a74a4', C.LT.dark));             // frost on the twig tips
   const n = d > 3 ? 2 : 2 + (r() < .4 ? 1 : 0);
   for (let i = 0; i < n; i++) bare(x2, y2, a + (i - (n - 1) / 2) * (.5 + r() * .3) + (r() - .5) * .2, len * (.7 + r() * .12), d - 1, r, w * .68);
 }
@@ -162,6 +162,15 @@ function pagoda(lt) {
   sy -= 6; R(PX - 2, sy, 4, 3, bronze); R(PX - 1, sy - 3, 2, 3, bronzeL); R(PX, sy - 5, 1, 2, bronzeL);
 }
 
+/* fine texture on the pagoda, in half pixels: roof tile rows, grain in the red woodwork, plaster speckle */
+function pagodaTexture() {
+  C.texture(PX - 90, 10, 180, H - 10, (x, y, r, g, b) => {
+    const grey = Math.abs(r - g) < 14 && Math.abs(g - b) < 16 && r < 140, red = r > g * 1.6 && r > 90, pale = r > 190 && g > 170;
+    if (grey) return C.mul(r, g, b, (x * 2) & 1 ? 1.1 : .92);                                   // tile rows running down each roof
+    if (red) return C.mul(r, g, b, 1 + (vnoise(x * 4, y * .5, 1.5) - .5) * .16);
+    if (pale) return C.mul(r, g, b, 1 + (hash(x * 2, y * 2) - .5) * .05);
+    return null; });
+}
 function build(lt, season) {
   ssn = season; twink = []; lamps = [];
   // Looking SSW: the sun crosses high and to the left, mostly out of frame
@@ -169,7 +178,7 @@ function build(lt, season) {
   const clouds = C.clouds([[60, 26, 110, 3], [300, 16, 90, 3], [430, 40, 120, 3], [120, 50, 70, 2]], 17);
   const [bc, bx] = mk(), [fc, fx] = mk();
   C.g = bx; fuji(lt); hills(); town(rng32(8));
-  C.g = fx; const r = rng32(12); trees(r, false); pagoda(lt); trees(r, true);
+  C.g = fx; const r = rng32(12); trees(r, false); pagoda(lt); pagodaTexture(); trees(r, true);
   return {sky, clouds, back: bc, front: fc, twink, lamps, cars};
 }
 function frame(t, S, st, step) {

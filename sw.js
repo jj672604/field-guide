@@ -1,11 +1,12 @@
 // Offline cache. build.py rewrites V whenever the data changes, so phones pick up new notes.
-const V = 'fg-7843dd53';
+const V = 'fg-fb1183e4';
 const SHELL = ['./', 'index.html', 'data.js', 'scene-core.js', 'scene-fuji.js', 'scene-tower.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const FONTC = 'fg-fonts';   // fixed name: fonts survive app updates (they never change)
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
-  caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== V + '-fonts').map(k => caches.delete(k)))).then(() => self.clients.claim())));
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== FONTC).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
@@ -18,7 +19,7 @@ self.addEventListener('fetch', e => {
       return hit || net;
     }));
   } else if (FONTS.test(req.url)) {
-    e.respondWith(caches.open(V + '-fonts').then(async c => (await c.match(req)) ||
+    e.respondWith(caches.open(FONTC).then(async c => (await c.match(req)) ||
       fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; })));
   }
 });

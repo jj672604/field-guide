@@ -45,7 +45,7 @@ textarea{min-height:70px;resize:vertical}
 .qa button{flex-direction:column;padding:12px 4px;font:500 13px 'Instrument Sans';background:var(--surface);gap:2px;justify-content:center}
 .qa b{font:400 22px var(--pix);color:var(--a3)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px;scrollbar-width:none}
-.chips button{flex:none;border-radius:999px;padding:6px 12px;font:500 13px 'Instrument Sans'}
+.chips button{flex:none;border-radius:999px;padding:8px 14px;min-height:38px;font:500 13px 'Instrument Sans'}
 .chips button.on{background:var(--a1);border-color:var(--a1);color:#1b1420}
 .li{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font:400 18px var(--pix);background:var(--raised);color:var(--a2)}
@@ -79,12 +79,13 @@ nav a.on{color:var(--a1)}
 .area-link{display:flex;align-items:center;gap:12px;margin-top:12px;width:100%;text-align:left;background:var(--surface);padding:12px 14px;border-radius:14px}
 .area-link b{font:400 22px var(--pix);color:var(--a3);min-width:44px;text-align:center}.area-link .nm{flex:1}.area-link .d{font-size:18px}
 .areas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.areas .area-link{margin:0;flex-direction:column;align-items:flex-start;gap:2px}.areas .area-link .d{display:none}
-.jump{position:sticky;top:0;z-index:3;margin:10px -14px 0;padding:8px 14px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.jump{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;margin:10px -14px 0;padding:8px 14px;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .sec{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-top:10px;scroll-margin-top:62px}
 .sec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font:700 17px 'Bricolage Grotesque'}
 .sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:'+';font:500 20px var(--mono);color:var(--mute)}.sec[open]>summary::after{content:'\2212'}
 .sec>.guide{padding:0 14px 12px}.sec .guide li{margin:6px 0;line-height:1.45}.sec .guide p{color:var(--mute)}
 .chk{font:500 12px 'Instrument Sans';color:var(--a3);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.back{font:600 13px 'Instrument Sans';color:var(--a2);text-decoration:none;display:inline-block;padding:6px 0;min-height:36px}
 .grp{font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:14px 0 2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -277,12 +278,13 @@ const wordIn = (t, k) => new RegExp('(^|[^a-z])' + k.split('.').join('[.]')).tes
 const inArea = (a, p) => !a.keys.length || a.keys.some(k => wordIn(norm(p.name + ' ' + p.area), k));
 function areaView(id) {
   const a = A[id], seen = new Map();
-  if (a.keys.length) P.filter(p => inArea(a, p)).forEach(p => { const k = norm(p.name), o = seen.get(k);       // one entry per name, keep the fuller one
+  if (a.keys.length) P.filter(p => inArea(a, p)).forEach(p => { const k = norm(p.name).replace(/\b(temple|shrine|taisha|-ji)\b/g, '').replace(/[^a-z0-9]/g, ''), o = seen.get(k);       // one entry per name, keep the fuller one
     if (!o || (p.note.length + p.fixes.length * 40) > (o.note.length + o.fixes.length * 40)) seen.set(k, p); });
   const ps = [...seen.values()], groups = [['sight', 'See'], ['food', 'Eat'], ['shop', 'Shop'], ['stay', 'Stay'], ['transit', 'Stations and rentals']];
   const secs = a.sections.filter(s => s.title !== 'Sources'), src = a.sections.find(s => s.title === 'Sources');
   const row = p => item({p}).replace('</div></div><div class="d">', `</div>${p.fixes[0]?.startsWith('Checked') ? `<div class="chk">${esc(p.fixes[0].replace(/^Checked [^:]+: /, ''))}</div>` : ''}</div><div class="d">`);
   app.innerHTML = `<div class="view">
+    <a class="back" href="#today">‹ Today</a>
     <div class="k">Area guide · checked ${esc(a.checked || FG.built)}</div>
     <h1>${esc(a.title)} <span class="jp" style="font-size:16px">${esc(a.jp)}</span></h1>
     <div class="chips jump" id="jump">${secs.map(s => `<button data-j="${slug(s.title)}">${esc(s.title)}</button>`).join('')}${ps.length ? `<button data-j="places">Places (${ps.length})</button>` : ''}</div>
@@ -311,10 +313,12 @@ function openPlace(id) {
   const map = safeUrl(p.map);
   const s = sheet(`<div class="k">${esc(p.type)} · ${esc(p.area)}</div><h1>${esc(p.name)}</h1>
     <p>${esc(p.note)}</p>${p.detail ? `<p class="sub">${esc(p.detail)}</p>` : ''}${p.price ? `<p><span class="k">Price</span><br>${esc(p.price)}</p>` : ''}
-    ${p.fixes.map(f => `<div class="fix">${md(f)}</div>`).join('')}
+    ${p.fixes.map(f => `<div class="fix">${md(f.replace(/^Checked (\d{4}-\d\d-\d\d): /, 'Checked $1 · '))}</div>`).join('')}
     <div class="row">${map ? `<a class="btn pri" href="${esc(map)}" target="_blank" rel="noopener">Open in Maps</a>` : ''}
       <button data-save>${saved.has(p.id) ? '★ Saved' : '☆ Save'}</button><button data-stamp>${visited[p.id] ? '印 Stamped' : '印 Stamp it'}</button></div>
+    ${(() => { const ak = Object.keys(A).find(k => A[k].keys.length && inArea(A[k], p)); return ak ? `<button class="area-link tap" data-area="${ak}"><b>${esc(A[ak].jp)}</b><div class="nm">${esc(A[ak].title)} guide<div class="sub">${esc(A[ak].blurb || '')}</div></div><span class="d">›</span></button>` : ''; })()}
     <p class="sub" style="margin-top:14px">From: ${esc(p.source)}</p><div class="row"><button data-close>Close</button></div>`);
+  s.querySelector('[data-area]')?.addEventListener('click', e => { s.remove(); openArea(e.currentTarget.dataset.area); });
   s.querySelector('[data-save]').onclick = e => {
     saved.has(p.id) ? saved.delete(p.id) : saved.add(p.id); store.set('saved', [...saved]);
     e.target.textContent = saved.has(p.id) ? '★ Saved' : '☆ Save';
@@ -362,6 +366,8 @@ function route() {
   window.scrollTo(0, 0); fn();
 }
 addEventListener('hashchange', route);
+addEventListener('offline', () => toast('Offline. Everything in the guide still works.'));
+addEventListener('online', () => toast('Back online.'));
 route();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

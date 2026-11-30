@@ -1,5 +1,5 @@
 // Offline cache. build.py rewrites V whenever the data changes, so phones pick up new notes.
-const V = 'fg-8012d245';
+const V = 'fg-d85ffe34';
 const SHELL = ['./', 'index.html', 'data.js', 'scene-core.js', 'scene-fuji.js', 'scene-tower.js', 'manifest.webmanifest', 'icon-fuji-180.png', 'icon-fuji-512.png'];
 const FONTC = 'fg-fonts', PAGEC = 'fg-page';   // PAGEC: a backup copy the page saves itself, in case install was cut short   // fixed name: fonts survive app updates (they never change)
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;

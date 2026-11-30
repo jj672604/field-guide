@@ -117,6 +117,8 @@ nav a.on{color:var(--a1)}
 <script src="scene-tower.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});   // first thing, so the offline save starts at once
+if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller;                                   // when an update takes over, reload once so it shows right away
+  navigator.serviceWorker.addEventListener('controllerchange', () => { try { if (!had || sessionStorage.getItem('fg.reloaded')) return; sessionStorage.setItem('fg.reloaded', '1'); } catch { return; } location.reload(); }); }
 const P = FG.places, G = FG.guides;
 const KANJI = {food:'食', shop:'店', sight:'景', stay:'宿', transit:'駅'};
 const AREA_KANJI = [['shibuya','渋谷'],['shinjuku','新宿'],['akihabara','秋葉原'],['asakusa','浅草'],['ginza','銀座'],['harajuku','原宿'],['koenji','高円寺'],['ueno','上野'],['gion','祇園'],['arashiyama','嵐山'],['fushimi','伏見'],['kyoto','京都'],['nara','奈良'],['osaka','大阪'],['susukino','すすきの'],['sapporo','札幌'],['otaru','小樽'],['kawaguchiko','河口湖'],['fuji','富士'],['tokyo','東京']];

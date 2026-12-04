@@ -225,7 +225,7 @@ function frame(t, S, st, step) {
   S.bells.forEach(([x, y], i) => { const sw = Math.round(Math.sin(t / 380 + i * 1.3) * 1.5) / 2; R(x + sw, y, .5, 2, K('#d0aa50')); R(x + sw * 1.6 - .5, y + 2, 1.5, 1, K('#d0aa50')); });
   const sw = S.season;
   if (sw === 'winter' && !night && C.LT.dark < .2) return;
-  st.parts.forEach(p => { if (step) { p.y += p.v; p.x += Math.sin(t / 700 + p.s) * .3 + (sw === 'winter' ? 0 : .3); if (p.y > H) { p.y = -4; p.x = Math.random() * W; } if (p.x > W) p.x = 0; }
+  st.parts.forEach(p => { if (step) { const k = +step || 1; p.y += p.v * k; p.x += (Math.sin(t / 700 + p.s) * .3 + (sw === 'winter' ? 0 : .3)) * k; if (p.y > H) { p.y = -4; p.x = Math.random() * W; } if (p.x > W) p.x = 0; }
     if (sw === 'winter' && p.s > 1.4) return;
     R(p.x, p.y, sw === 'winter' ? 1 : 2, 1, sw === 'spring' ? (p.s > 3 ? '#fbe6ee' : '#f2b4c8') : sw === 'autumn' ? (p.s > 3 ? '#f0742c' : '#ffb04a') : '#e2e6f4'); });
 }

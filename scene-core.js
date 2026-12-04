@@ -132,12 +132,12 @@ C.person = (x, y, col, t, i) => { const bob = ((t / 140 + i) | 0) % 2; x |= 0;
 
 /* ---------- registry and runner ---------- */
 const scenes = {};
-let raf = 0, override = null, season = null;
+let raf = 0, override = null, season = null, cleanup = null;
 const Scenes = window.Scenes = {
   core: C, W, H, list: scenes,
   register(id, def) { scenes[id] = def; },
   setHour(h) { override = h; }, setSeason(s) { season = s; },
-  stop() { cancelAnimationFrame(raf); raf = 0; },
+  stop() { cancelAnimationFrame(raf); raf = 0; if (cleanup) { cleanup(); cleanup = null; } },
   mount(canvas, id, {onSpot, onPhase} = {}) {
     Scenes.stop();
     const def = scenes[id] || scenes[Object.keys(scenes)[0]]; canvas.width = W * C.S; canvas.height = H * C.S; const main = C.fix(canvas.getContext('2d'));
@@ -155,8 +155,17 @@ const Scenes = window.Scenes = {
         const gp = C.glyphs(hov.name, 9, true, false), lx = Math.min(Math.max(hov.x, 2), W - gp.w - 8), ly = Math.max(hov.y - 13, 2); C.R(lx, ly, gp.w + 6, 12, '#000000'); C.T(hov.name, lx + 3, ly + 1, '#ffffff', 9, true, false); }
       const ph = lt.name + lt.key + ssn; if (ph !== lastPhase) { lastPhase = ph; onPhase && onPhase(lt, def, ssn); }
     };
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { frame(0, false); return; }
-    const tick = t => { if (!canvas.isConnected) return Scenes.stop(); if (!document.hidden) frame(t, true); raf = requestAnimationFrame(tick); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {                           // no motion: one still frame, refreshed each minute so the light follows the clock
+      frame(0, false); const iv = setInterval(() => canvas.isConnected ? frame(0, false) : Scenes.stop(), 60000); cleanup = () => clearInterval(iv); return; }
+    // battery: about 15 frames a second, nothing while the tab is hidden or the scene is scrolled off screen
+    const GAP = 1000 / 15 - 4; let last = -1e9, seen = true;   // -4 ms: on a 60 Hz screen this lands on every 4th frame (15 fps), not every 5th
+    const tick = t => { raf = 0; if (!canvas.isConnected) return Scenes.stop(); if (document.hidden || !seen) return;
+      if (t - last >= GAP) { const step = last < 0 ? 1 : Math.min(6, (t - last) / 16.67); last = t; frame(t, step); }   // step: 60 fps frames' worth of movement since the last draw
+      raf = requestAnimationFrame(tick); };
+    const wake = () => { if (!raf && !document.hidden && seen && canvas.isConnected) { last = -1e9; raf = requestAnimationFrame(tick); } };
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => { seen = es[0].isIntersecting; wake(); }) : null;
+    if (io) io.observe(canvas); document.addEventListener('visibilitychange', wake);
+    cleanup = () => { if (io) io.disconnect(); document.removeEventListener('visibilitychange', wake); };
     raf = requestAnimationFrame(tick);
   }
 };

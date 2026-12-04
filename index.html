@@ -195,7 +195,7 @@ const guideHtml = s => {
 function tripLine() {
   const now = new Date();
   if (now < TRIP_START) { const d = Math.ceil((TRIP_START - now) / 864e5); return [`${d} day${d === 1 ? '' : 's'} to go`, 'Departs Dec 22']; }
-  if (now <= TRIP_END) { const d = Math.floor((now - TRIP_START) / 864e5) + 1; return [`Day ${d} of 15`, 'Japan · trip 3']; }
+  if (now <= TRIP_END) { const d = Math.min(15, Math.max(1, tokyoDayNum() - Date.UTC(2026, 11, 22) / 864e5 + 1)); return [`Day ${d} of 15`, 'Japan · trip 3']; }   // Japan's calendar: turns over at midnight there
   return ['Welcome home', 'Trip 3 is in the books'];
 }
 
@@ -347,11 +347,15 @@ const MNAME = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'
 const MON = {jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12};
 function tokyoNow() { try { const p = {}; new Intl.DateTimeFormat('en-US', {timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', weekday: 'short', hourCycle: 'h23'}).formatToParts(new Date()).forEach(x => p[x.type] = x.value);
   return {m: +p.month, d: +p.day, h: +p.hour % 24 + +p.minute / 60, wd: p.weekday}; } catch { const n = new Date(); return {m: n.getMonth() + 1, d: n.getDate(), h: n.getHours(), wd: ''}; } }
+function tokyoDayNum(now = new Date()) { try { const p = {}; new Intl.DateTimeFormat('en-US', {timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric'}).formatToParts(now).forEach(x => p[x.type] = x.value);
+  return Date.UTC(+p.year, +p.month - 1, +p.day) / 864e5; } catch { const j = new Date(now.getTime() + 9 * 36e5); return Date.UTC(j.getUTCFullYear(), j.getUTCMonth(), j.getUTCDate()) / 864e5; } }
+console.assert(tokyoDayNum(new Date('2026-12-24T16:59:00+09:00')) === tokyoDayNum(new Date('2026-12-24T17:01:00+09:00')) && tokyoDayNum(new Date('2026-12-24T23:59:00+09:00')) + 1 === tokyoDayNum(new Date('2026-12-25T00:01:00+09:00')), 'trip day turns over at midnight in Japan');
 function parseAsk(t) {
   const q = norm(t), now = tokyoNow();
   let h = now.h, m = now.m, d = now.d;
-  const tm = q.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/);
-  if (tm && (tm[3] || tm[2] || /\b(at|it'?s|its|around|by)\s+\d/.test(q))) { h = +tm[1] % 24 + (tm[2] ? +tm[2] / 60 : 0); if (tm[3] === 'pm' && h < 12) h += 12; if (tm[3] === 'am' && h >= 12) h -= 12; }
+  // a time is "7pm", "7:30", or a bare number right after at/by/around/it's; "Dec 24" is a date, never a time
+  const tm = q.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/) || q.match(/\b(\d{1,2}):(\d{2})\b()/) || q.match(/\b(?:at|by|around|it'?s|its)\s+(\d{1,2})(?::(\d{2}))?\b()/);
+  if (tm && +tm[1] < 25) { h = +tm[1] % 24 + (tm[2] ? +tm[2] / 60 : 0); if (tm[3] === 'pm' && h < 12) h += 12; if (tm[3] === 'am' && h >= 12) h -= 12; }
   else if (/tonight|evening/.test(q)) h = 19; else if (/morning|breakfast/.test(q)) h = 8; else if (/lunch|afternoon/.test(q)) h = 12.5; else if (/late night|midnight/.test(q)) h = 23.5;
   const dm = q.match(/\b(jan|dec)[a-z]*\s+(\d{1,2})\b/); if (dm) { m = MON[dm[1]]; d = +dm[2]; } else if (/tomorrow/.test(q)) { d += 1; if (m === 12 && d > 31) { m = 1; d = 1; } }
   const area = DISTRICTS.find(a => wordIn(q, a)) || '';
@@ -393,6 +397,7 @@ function ask(text) {
   s.querySelector('#askClaude').addEventListener('click', () => { try { navigator.clipboard.writeText(prompt); toast('Question copied too, in case Claude opens empty.'); } catch {} });
   s.addEventListener('click', e => { const r = e.target.closest('[data-id]'); if (r) { s.remove(); openPlace(r.dataset.id); } });
 }
+console.assert(parseAsk('dec 24 at 7pm in shinjuku').h === 19 && parseAsk('dec 24 at 7pm in shinjuku').d === 24 && parseAsk('jan 2 at 9 in kyoto').h === 9 && parseAsk('lunch at 12:30 on dec 31').h === 12.5 && parseAsk('dinner dec 30').d === 30, 'ask time parsing');
 console.assert(parseAsk("it's 7pm in shinjuku").h === 19 && parseAsk("it's 7pm in shinjuku").area === 'shinjuku' && onDate('Dec 29 to 31: closed', 12, 30) && !onDate('Dec 29 to 31', 1, 2) && onDate('Dec 26 to Jan 3', 1, 2), 'ask parsing');
 function datedNotes(m, d) { const out = []; G.forEach(g => g.sections.forEach(s => { if (s.title === 'Sources') return;
   s.lines.forEach(l => { const t = l.replace(/^\s*-\s*/, ''); if (!/\|/.test(t) && onDate(t, m, d) && !out.includes(t)) out.push(t); }); })); return out; }

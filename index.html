@@ -280,6 +280,7 @@ const views = {
       <h2>Clinic</h2><textarea id="clinic" placeholder="Clinic name, address, phone, appointment times">${esc(h.clinic)}</textarea>
       <div class="row"><button data-big="clinic">Show big</button></div>
       <h2>Notes</h2><textarea id="notes" placeholder="Anything else you need fast">${esc(h.notes)}</textarea>
+      ${(() => { const s = A.tokyo?.sections.find(x => x.title === 'Medical help'); return s ? `<h2>Medical help</h2><div class="card guide">${guideHtml(s)}</div>` : ''; })()}
       ${(() => { const s = A.trip?.sections.find(x => x.title === 'Your Japan apps'); return s ? `<h2>Your Japan apps</h2><div class="card guide">${guideHtml(s)}</div>` : ''; })()}
       <h2>Guides</h2>${G.map((g, gi) => `<div class="li tap" data-g="${gi}"><div class="ic">本</div><div><div class="nm">${esc(g.name)}</div><div class="sub">${g.sections.length} sections</div></div><div class="d">›</div></div>`).join('')}
       <div class="card" style="margin-top:18px"><div class="k">Offline</div><div id="offState" class="sub" style="margin-top:4px">Checking…</div></div>
@@ -314,7 +315,7 @@ function areaView(id) {
   const row = p => item({p}).replace('</div></div><div class="d">', `</div>${p.fixes[0]?.startsWith('Checked') ? `<div class="chk">${esc(p.fixes[0].replace(/^Checked [^:]+: /, ''))}</div>` : ''}</div><div class="d">`);
   app.innerHTML = `<div class="view">
     <a class="back" href="#today">‹ Today</a>
-    <div class="k">Area guide · checked ${esc(a.checked || FG.built)}</div>
+    <div class="k">Area guide${a.checked ? ` · checked ${esc(a.checked)}` : ''}</div>
     <h1>${esc(a.title)} <span class="jp" style="font-size:16px;color:${AREA_COL[id] || 'var(--mute)'}">${esc(a.jp)}</span></h1>
     <input id="af" type="search" placeholder="Filter this guide (e.g. toilet, bill, ramen)" autocomplete="off" style="margin-top:10px">
     <div class="chips jump" id="jump">${secs.map(s => `<button data-j="${slug(s.title)}">${esc(s.title)}</button>`).join('')}${ps.length ? `<button data-j="places">Places (${ps.length})</button>` : ''}</div>
@@ -373,7 +374,7 @@ function ask(text) {
   const want = a.want || (meal ? 'food' : 'sight'), where = a.area ? a.area.replace(/\b\w/g, c => c.toUpperCase()) : 'near you';
   // notes for that date and area from every guide
   const areaG = new Set(Object.values(A).map(x => x.guide)), dated = [], local = [];                        // dated notes from any guide; area notes only from the checked area guides
-  G.forEach(g => g.sections.forEach(s => { if (s.title === 'Sources') return; s.lines.forEach(l => { const t = l.replace(/^\s*-\s*/, '');
+  G.forEach(g => g.sections.forEach(s => { if (s.title === 'Sources' || s.title.startsWith('Corrections')) return; s.lines.forEach(l => { const t = l.replace(/^\s*-\s*/, '');
     if (/\|/.test(t)) return; if (onDate(t, a.m, a.d)) dated.push(t); else if (a.area && areaG.has(g.name) && wordIn(norm(t), a.area)) local.push(t); }); }));
   const notes = [...dated.slice(0, 4), ...local.slice(0, 3)];
   // places: in the area, matching what you want, saved first
@@ -399,7 +400,7 @@ function ask(text) {
 }
 console.assert(parseAsk('dec 24 at 7pm in shinjuku').h === 19 && parseAsk('dec 24 at 7pm in shinjuku').d === 24 && parseAsk('jan 2 at 9 in kyoto').h === 9 && parseAsk('lunch at 12:30 on dec 31').h === 12.5 && parseAsk('dinner dec 30').d === 30, 'ask time parsing');
 console.assert(parseAsk("it's 7pm in shinjuku").h === 19 && parseAsk("it's 7pm in shinjuku").area === 'shinjuku' && onDate('Dec 29 to 31: closed', 12, 30) && !onDate('Dec 29 to 31', 1, 2) && onDate('Dec 26 to Jan 3', 1, 2), 'ask parsing');
-function datedNotes(m, d) { const out = []; G.forEach(g => g.sections.forEach(s => { if (s.title === 'Sources') return;
+function datedNotes(m, d) { const out = []; G.forEach(g => g.sections.forEach(s => { if (s.title === 'Sources' || s.title.startsWith('Corrections')) return;   // old facts in Corrections never show as today's notes
   s.lines.forEach(l => { const t = l.replace(/^\s*-\s*/, ''); if (!/\|/.test(t) && onDate(t, m, d) && !out.includes(t)) out.push(t); }); })); return out; }
 function todayCard(m, d) { if (m == null) ({m, d} = tokyoNow()); const n = datedNotes(m, d); if (!n.length) return '';
   return `<div class="card" style="margin-top:12px;border-color:var(--a5)"><div class="k" style="color:var(--a5)">Today in Japan · ${MNAME[m]} ${d}</div>${n.slice(0, 5).map(t => `<p style="margin:6px 0;font-size:14px">${md(t)}</p>`).join('')}${n.length > 5 ? `<p class="sub">${n.length - 5} more in the guides. Try Ask.</p>` : ''}</div>`; }
